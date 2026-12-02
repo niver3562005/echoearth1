@@ -41,9 +41,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
+import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,9 +55,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.core.media.decodeBase64Bitmap
 import com.example.core.media.openLocationInMaps
 import com.example.core.media.shareConservationBrief
@@ -69,6 +71,8 @@ import com.example.ui.theme.AmberReviewContainer
 import com.example.ui.theme.CanopyOutlineSubtle
 import com.example.ui.theme.ForestEmerald
 import com.example.ui.theme.SignalCoral
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -78,8 +82,10 @@ fun ObservationCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val decodedThumb = remember(observation.photoThumbnailBase64) {
-        decodeBase64Bitmap(observation.photoThumbnailBase64)
+    val decodedThumb by produceState<Bitmap?>(initialValue = null, observation.photoThumbnailBase64) {
+        value = withContext(Dispatchers.Default) {
+            decodeBase64Bitmap(observation.photoThumbnailBase64)
+        }
     }
 
     Surface(
@@ -126,8 +132,8 @@ fun ObservationCard(
                 verticalAlignment = Alignment.Top
             ) {
                 if (observation.samplePhotoRes != null) {
-                    Image(
-                        painter = painterResource(id = observation.samplePhotoRes),
+                    AsyncImage(
+                        model = observation.samplePhotoRes,
                         contentDescription = "Field photograph for ${observation.title}",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -135,14 +141,17 @@ fun ObservationCard(
                             .clip(RoundedCornerShape(12.dp))
                     )
                 } else if (decodedThumb != null) {
-                    Image(
-                        bitmap = decodedThumb.asImageBitmap(),
-                        contentDescription = "Uploaded field image for ${observation.title}",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(72.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                    )
+                    val bitmap = decodedThumb
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = "Uploaded field image for ${observation.title}",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+                    }
                 }
 
                 Column(
@@ -244,8 +253,10 @@ fun ObservationDetailSheet(
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val decodedThumb = remember(observation.photoThumbnailBase64) {
-        decodeBase64Bitmap(observation.photoThumbnailBase64)
+    val decodedThumb by produceState<Bitmap?>(initialValue = null, observation.photoThumbnailBase64) {
+        value = withContext(Dispatchers.Default) {
+            decodeBase64Bitmap(observation.photoThumbnailBase64)
+        }
     }
     val nearestReserve = remember(observation.location) {
         SriLankaConservationRegistry.nearestReserve(observation.location)
@@ -311,8 +322,8 @@ fun ObservationDetailSheet(
             }
 
             if (observation.samplePhotoRes != null) {
-                Image(
-                    painter = painterResource(id = observation.samplePhotoRes),
+                AsyncImage(
+                    model = observation.samplePhotoRes,
                     contentDescription = "Field environmental photo for ${observation.title}",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -321,15 +332,18 @@ fun ObservationDetailSheet(
                         .clip(MaterialTheme.shapes.medium)
                 )
             } else if (decodedThumb != null) {
-                Image(
-                    bitmap = decodedThumb.asImageBitmap(),
-                    contentDescription = "Submitted environmental photo for ${observation.title}",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                        .clip(MaterialTheme.shapes.medium)
-                )
+                val bitmap = decodedThumb
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = "Submitted environmental photo for ${observation.title}",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                    )
+                }
             }
 
             Text(

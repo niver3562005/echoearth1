@@ -47,9 +47,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -274,8 +274,8 @@ private fun HeroIntelligenceBanner(
                 .fillMaxWidth()
                 .height(210.dp)
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.img_sri_lanka_canopy_banner),
+            AsyncImage(
+                model = R.drawable.img_sri_lanka_canopy_banner,
                 contentDescription = "Sri Lankan rainforest canopy environmental telemetry banner",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

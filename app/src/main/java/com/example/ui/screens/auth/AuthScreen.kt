@@ -48,9 +48,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.core.auth.attemptAutoSignIn
 import com.example.core.auth.onGoogleSignInClicked
@@ -109,8 +109,8 @@ fun AuthScreen(
                         .fillMaxWidth()
                         .height(210.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_sri_lanka_canopy_banner),
+                    AsyncImage(
+                        model = R.drawable.img_sri_lanka_canopy_banner,
                         contentDescription = "Sri Lankan rainforest canopy",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -138,8 +138,8 @@ fun AuthScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.ic_echoearth_logo),
+                            AsyncImage(
+                                model = R.drawable.ic_echoearth_logo,
                                 contentDescription = "EchoEarth emblem",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier

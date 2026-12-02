@@ -42,9 +42,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -98,8 +98,8 @@ fun EchoEarthAppShell(
                     windowInsets = WindowInsets.safeDrawing
                 ) {
                     Spacer(modifier = Modifier.size(8.dp))
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_echoearth_logo),
+                    AsyncImage(
+                        model = R.drawable.ic_echoearth_logo,
                         contentDescription = "EchoEarth emblem",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -231,8 +231,8 @@ private fun EchoEarthTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_echoearth_logo),
+                AsyncImage(
+                    model = R.drawable.ic_echoearth_logo,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
