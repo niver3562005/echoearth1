@@ -82,6 +82,7 @@ import com.example.data.model.DataOrigin
 import com.example.data.repository.FirestoreObservationRepository
 import com.example.ui.components.CategoryBadge
 import com.example.ui.components.DataOriginBadge
+import com.example.ui.components.LiveAcousticWaveformCanvas
 import com.example.ui.theme.AcousticTeal
 import com.example.ui.theme.AmberReview
 import com.example.ui.theme.CanopyOutlineSubtle
@@ -123,7 +124,7 @@ fun SubmitObservationScreen(
     val player = remember { AudioPreviewPlayer() }
     var isPlayingAudio by remember { mutableStateOf(false) }
     var mediaFeedback by remember { mutableStateOf<String?>(null) }
-    var micAmplitude by remember { mutableFloatStateOf(0f) }
+    var micAmplitudes by remember { mutableStateOf(List(24) { 0.08f }) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -138,12 +139,13 @@ fun SubmitObservationScreen(
             while (tick < 240) {
                 delay(125L)
                 tick += 1
-                micAmplitude = recorder.currentNormalizedAmplitude()
+                val level = recorder.currentNormalizedAmplitude()
+                micAmplitudes = micAmplitudes.drop(1) + level
                 if (tick % 8 == 0) {
                     viewModel.setRecordingState(true, tick / 8)
                 }
             }
-            micAmplitude = 0f
+            micAmplitudes = List(24) { 0.08f }
             recorder.stopAndReadPayload().onSuccess { clip ->
                 viewModel.setAudioClip(clip)
                 viewModel.setRecordingState(false, 0)
@@ -152,7 +154,7 @@ fun SubmitObservationScreen(
                 viewModel.setRecordingState(false, 0)
             }
         } else {
-            micAmplitude = 0f
+            micAmplitudes = List(24) { 0.08f }
         }
     }
 
@@ -304,7 +306,7 @@ fun SubmitObservationScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Observation Language (Sinhala · Tamil · English)",
+                        text = "Observation Language (Sinhala · Tamil · English · Singlish · Tanglish)",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -433,15 +435,7 @@ fun SubmitObservationScreen(
                                         color = SignalCoral
                                     )
                                 }
-                                LinearProgressIndicator(
-                                    progress = { micAmplitude.coerceAtLeast(0.05f) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(6.dp)
-                                        .clip(RoundedCornerShape(3.dp)),
-                                    color = ForestEmerald,
-                                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                )
+                                LiveAcousticWaveformCanvas(amplitudes = micAmplitudes)
                             }
                         }
                     }

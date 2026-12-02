@@ -135,6 +135,26 @@ class EchoEarthCoreTests {
         assertTrue(brief.contains("assistive hypotheses only"))
     }
 
+    @Test
+    fun `memory synthesizer parses trilingual EN SI TA advisory JSON cleanly`() {
+        val synthesizer = com.example.data.ai.GeminiMemorySynthesizer()
+        val json = """
+            {
+              "corridor_assessment": "Two acoustic reports near Kudawa warrant trail verification.",
+              "measurable_conservation_outcome": "Prioritizes buffer-zone patrol to protect headwater canopy.",
+              "advisory_en": "Volunteer review requested near Kudawa buffer trail.",
+              "advisory_si": "කුඩව ආරක්ෂිත මායිම අසල ක්ෂේත්‍ර පරීක්ෂාවක් ඉල්ලා සිටී.",
+              "advisory_ta": "குடாவா எல்லைப் பகுதியில் கள சரிபார்ப்பு கோரப்படுகிறது.",
+              "uncertainty_note": "Sounds could reflect permitted agricultural maintenance."
+            }
+        """.trimIndent()
+        val parsed = synthesizer.parseSynthesisJson("PAT-TEST-1", json, 450L)
+        assertEquals("PAT-TEST-1", parsed.patternId)
+        assertTrue(parsed.advisorySi.contains("කුඩව"))
+        assertTrue(parsed.advisoryTa.contains("குடாவா"))
+        assertEquals(450L, parsed.latencyMs)
+    }
+
     private fun mockObs(
         id: String,
         lat: Double,

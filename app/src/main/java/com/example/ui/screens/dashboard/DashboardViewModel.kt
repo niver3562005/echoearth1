@@ -3,12 +3,16 @@ package com.example.ui.screens.dashboard
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.conservation.SriLankaConservationRegistry
 import com.example.data.model.DataOrigin
 import com.example.data.model.EnvironmentalObservation
+import com.example.data.model.EvidenceModality
 import com.example.data.model.ObservationCategory
 import com.example.data.model.RecurringPattern
 import com.example.data.model.ReviewStatus
 import com.example.data.repository.FirestoreObservationRepository
+import com.example.ui.components.CorridorWatchSummary
+import com.example.ui.components.SustainabilityMetrics
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +33,9 @@ data class DashboardUiState(
     val recurringPatternsCount: Int = 0,
     val categoryCounts: Map<ObservationCategory, Int> = emptyMap(),
     val dailyActivityCounts: List<Int> = List(7) { 0 },
+    val sustainabilityMetrics: SustainabilityMetrics = SustainabilityMetrics(),
+    val corridorWatchlist: List<CorridorWatchSummary> = emptyList(),
+    val selectedCorridor: String? = null,
     val selectedCategory: ObservationCategory? = null,
     val showPendingOnly: Boolean = false,
     val searchQuery: String = "",
@@ -44,6 +51,7 @@ class DashboardViewModel(
 ) : ViewModel() {
 
     private val selectedCategoryFlow = MutableStateFlow<ObservationCategory?>(null)
+    private val selectedCorridorFlow = MutableStateFlow<String?>(null)
     private val showPendingOnlyFlow = MutableStateFlow(false)
     private val searchQueryFlow = MutableStateFlow("")
     private val selectedObservationIdFlow = MutableStateFlow<String?>(null)
@@ -73,25 +81,22 @@ class DashboardViewModel(
             emit(emptyList())
         }
 
+    private val filterStateFlow = combine(
+        selectedCategoryFlow,
+        selectedCorridorFlow,
+        showPendingOnlyFlow,
+        searchQueryFlow,
+        selectedObservationIdFlow
+    ) { category, corridor, pendingOnly, query, selectedId ->
+        FilterSelection(category, corridor, pendingOnly, query, selectedId)
+    }
+
     val uiState: StateFlow<DashboardUiState> = combine(
         combinedObservationsFlow,
         combinedPatternsFlow,
-        selectedCategoryFlow,
-        showPendingOnlyFlow,
-        searchQueryFlow,
-        selectedObservationIdFlow,
+        filterStateFlow,
         errorMessageFlow
-    ) { values ->
-        @Suppress("UNCHECKED_CAST")
-        val observations = values[0] as List<EnvironmentalObservation>
-        @Suppress("UNCHECKED_CAST")
-        val patterns = values[1] as List<RecurringPattern>
-        val selectedCategory = values[2] as ObservationCategory?
-        val showPendingOnly = values[3] as Boolean
-        val query = values[4] as String
-        val selectedId = values[5] as String?
-        val errMsg = values[6] as String?
-
+    ) { observations, patterns, filter, errMsg ->
         val categoryCounts = ObservationCategory.entries.associateWith { cat ->
             observations.count { it.category == cat }
         }
@@ -104,18 +109,62 @@ class DashboardViewModel(
             it.reviewStatus == ReviewStatus.PENDING_HUMAN_REVIEW || it.reviewStatus == ReviewStatus.IN_REVIEW
         }
 
+        val proximityById = observations.associate { obs ->
+            obs.id to SriLankaConservationRegistry.nearestReserve(obs.location)
+        }
+
+        val reserveBufferCount = proximityById.values.count { it.distanceKm <= 10.0 }
+        val verifiedCount = observations.count { it.reviewStatus == ReviewStatus.HUMAN_VERIFIED }
+        val verificationRate = if (observations.isNotEmpty()) {
+            (verifiedCount * 100) / observations.size
+        } else 0
+
+        val multimodalCount = observations.count { obs ->
+            val hasMedia = EvidenceModality.PHOTO in obs.evidenceModalities ||
+                EvidenceModality.AUDIO in obs.evidenceModalities
+            hasMedia && EvidenceModality.GPS in obs.evidenceModalities
+        }
+        val multimodalRate = if (observations.isNotEmpty()) {
+            (multimodalCount * 100) / observations.size
+        } else 0
+
+        val activeZones = proximityById.values
+            .filter { it.distanceKm <= 25.0 }
+            .map { it.zone.name }
+            .toSet()
+
+        val corridorWatchlist = SriLankaConservationRegistry.protectedZones.mapNotNull { zone ->
+            val matching = observations.filter { obs ->
+                val prox = proximityById[obs.id]
+                prox?.zone?.name == zone.name && prox.distanceKm <= 25.0
+            }
+            if (matching.isEmpty()) null
+            else CorridorWatchSummary(
+                name = zone.name,
+                district = zone.coordinate.district,
+                designation = zone.designation,
+                totalReports = matching.size,
+                pendingReports = matching.count {
+                    it.reviewStatus == ReviewStatus.PENDING_HUMAN_REVIEW ||
+                        it.reviewStatus == ReviewStatus.IN_REVIEW
+                }
+            )
+        }.sortedByDescending { it.totalReports }
+
         val filtered = observations.filter { obs ->
-            val matchesCategory = selectedCategory == null || obs.category == selectedCategory
-            val matchesPending = !showPendingOnly ||
+            val matchesCategory = filter.category == null || obs.category == filter.category
+            val matchesCorridor = filter.corridor == null ||
+                proximityById[obs.id]?.zone?.name == filter.corridor
+            val matchesPending = !filter.pendingOnly ||
                 obs.reviewStatus == ReviewStatus.PENDING_HUMAN_REVIEW ||
                 obs.reviewStatus == ReviewStatus.IN_REVIEW
-            val trimmed = query.trim()
+            val trimmed = filter.query.trim()
             val matchesQuery = trimmed.isEmpty() ||
                 obs.title.contains(trimmed, ignoreCase = true) ||
                 obs.location.siteName.contains(trimmed, ignoreCase = true) ||
                 obs.location.district.contains(trimmed, ignoreCase = true) ||
                 obs.id.contains(trimmed, ignoreCase = true)
-            matchesCategory && matchesPending && matchesQuery
+            matchesCategory && matchesCorridor && matchesPending && matchesQuery
         }
 
         DashboardUiState(
@@ -126,12 +175,20 @@ class DashboardViewModel(
             recurringPatternsCount = patterns.size,
             categoryCounts = categoryCounts,
             dailyActivityCounts = dailyCounts,
-            selectedCategory = selectedCategory,
-            showPendingOnly = showPendingOnly,
-            searchQuery = query,
+            sustainabilityMetrics = SustainabilityMetrics(
+                reserveBufferReports = reserveBufferCount,
+                humanVerificationRatePercent = verificationRate,
+                multimodalCoveragePercent = multimodalRate,
+                activeCorridorsCount = activeZones.size
+            ),
+            corridorWatchlist = corridorWatchlist,
+            selectedCorridor = filter.corridor,
+            selectedCategory = filter.category,
+            showPendingOnly = filter.pendingOnly,
+            searchQuery = filter.query,
             filteredObservations = filtered,
             recurringPatterns = patterns,
-            selectedObservation = observations.firstOrNull { it.id == selectedId },
+            selectedObservation = observations.firstOrNull { it.id == filter.selectedId },
             errorMessage = errMsg
         )
     }.stateIn(
@@ -142,6 +199,10 @@ class DashboardViewModel(
 
     fun selectCategory(category: ObservationCategory?) {
         selectedCategoryFlow.value = category
+    }
+
+    fun selectCorridor(corridorName: String?) {
+        selectedCorridorFlow.value = corridorName
     }
 
     fun togglePendingOnly() {
@@ -181,4 +242,12 @@ class DashboardViewModel(
             }
         }
     }
+
+    private data class FilterSelection(
+        val category: ObservationCategory?,
+        val corridor: String?,
+        val pendingOnly: Boolean,
+        val query: String,
+        val selectedId: String?
+    )
 }

@@ -294,7 +294,7 @@ class GeminiEnvironmentalAnalyzer {
         appendLine("2. NEVER identify an exact wildlife species unless clearly and unambiguously visible/audible; otherwise state uncertainty.")
         appendLine("3. Always state concrete evidence limitations and plausible benign explanations.")
         appendLine("4. Always set requires_human_review = true.")
-        appendLine("5. Understand Sinhala (SI), Tamil (TA), and English (EN) descriptions accurately and respond in clear English.")
+        appendLine("5. Understand Sinhala (SI), Tamil (TA), English (EN), and romanized Singlish/Tanglish code-mixed field descriptions accurately, preserving local context while responding in clear English.")
         appendLine()
         appendLine("SUBMISSION METADATA:")
         appendLine("- Observation ID: ${input.observationId}")

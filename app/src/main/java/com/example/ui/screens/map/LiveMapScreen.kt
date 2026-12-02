@@ -56,14 +56,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.media.fetchDeviceLocation
+import com.example.data.conservation.ProtectedZone
+import com.example.data.conservation.SriLankaConservationRegistry
 import com.example.data.model.DataOrigin
 import com.example.data.model.EnvironmentalObservation
 import com.example.data.model.GeoCoordinate
@@ -443,6 +448,51 @@ private fun SriLankaInteractiveClusterMap(
     var zoom by remember { mutableFloatStateOf(1f) }
     var panOffset by remember { mutableStateOf(Offset.Zero) }
     var renderedClusters by remember { mutableStateOf<List<MapCluster>>(emptyList()) }
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    var focusedZoneName by remember { mutableStateOf<String?>(null) }
+
+    val focusCorridors = remember {
+        listOf(
+            "Sinharaja" to SriLankaConservationRegistry.protectedZones.firstOrNull { it.name.contains("Sinharaja") },
+            "Knuckles" to SriLankaConservationRegistry.protectedZones.firstOrNull { it.name.contains("Knuckles") },
+            "Muthurajawela" to SriLankaConservationRegistry.protectedZones.firstOrNull { it.name.contains("Muthurajawela") },
+            "Bundala" to SriLankaConservationRegistry.protectedZones.firstOrNull { it.name.contains("Bundala") },
+            "Horton Plains" to SriLankaConservationRegistry.protectedZones.firstOrNull { it.name.contains("Horton") }
+        ).mapNotNull { (label, zone) -> zone?.let { label to it } }
+    }
+
+    val minLat = 5.85
+    val maxLat = 9.90
+    val minLon = 79.45
+    val maxLon = 81.95
+
+    fun focusOnZone(zone: ProtectedZone?) {
+        if (zone == null) {
+            focusedZoneName = null
+            zoom = 1f
+            panOffset = Offset.Zero
+            return
+        }
+        focusedZoneName = zone.name
+        val targetZoom = 2.4f
+        zoom = targetZoom
+        if (canvasSize.width > 0 && canvasSize.height > 0) {
+            val w = canvasSize.width.toFloat()
+            val h = canvasSize.height.toFloat()
+            val nx = ((zone.coordinate.longitude - minLon) / (maxLon - minLon)).toFloat().coerceIn(0.08f, 0.92f)
+            val ny = (1.0 - (zone.coordinate.latitude - minLat) / (maxLat - minLat)).toFloat().coerceIn(0.06f, 0.94f)
+            val baseX = nx * w
+            val baseY = ny * h
+            val maxPanX = (targetZoom - 1f) * w * 0.6f
+            val maxPanY = (targetZoom - 1f) * h * 0.6f
+            panOffset = Offset(
+                x = (-(baseX - w / 2f) * targetZoom).coerceIn(-maxPanX, maxPanX),
+                y = (-(baseY - h / 2f) * targetZoom).coerceIn(-maxPanY, maxPanY)
+            )
+        } else {
+            panOffset = Offset.Zero
+        }
+    }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -451,20 +501,54 @@ private fun SriLankaInteractiveClusterMap(
         border = BorderStroke(1.dp, CanopyOutlineSubtle)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = focusedZoneName == null,
+                    onClick = { focusOnZone(null) },
+                    label = { Text("All Island") },
+                    modifier = Modifier.testTag("map_corridor_all"),
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = ForestEmerald.copy(alpha = 0.2f),
+                        selectedLabelColor = ForestEmerald
+                    )
+                )
+                focusCorridors.forEach { (shortLabel, zone) ->
+                    FilterChip(
+                        selected = focusedZoneName == zone.name,
+                        onClick = {
+                            if (focusedZoneName == zone.name) focusOnZone(null) else focusOnZone(zone)
+                        },
+                        label = { Text(shortLabel) },
+                        modifier = Modifier.testTag("map_corridor_${shortLabel.lowercase().replace(" ", "_")}"),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = ForestEmerald.copy(alpha = 0.2f),
+                            selectedLabelColor = ForestEmerald
+                        )
+                    )
+                }
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(290.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(ObsidianCanvas.copy(alpha = 0.65f))
-                    .pointerInput(Unit) {
+                    .onSizeChanged { canvasSize = it }
+                    .pointerInput(canvasSize) {
                         detectTransformGestures { _, pan, gestureZoom, _ ->
                             val nextZoom = (zoom * gestureZoom).coerceIn(1f, 4f)
                             zoom = nextZoom
-                            val maxPan = (nextZoom - 1f) * 260f
+                            val maxPanX = (nextZoom - 1f) * maxOf(canvasSize.width.toFloat(), 400f) * 0.6f
+                            val maxPanY = (nextZoom - 1f) * maxOf(canvasSize.height.toFloat(), 400f) * 0.6f
                             panOffset = Offset(
-                                x = (panOffset.x + pan.x).coerceIn(-maxPan, maxPan),
-                                y = (panOffset.y + pan.y).coerceIn(-maxPan, maxPan)
+                                x = (panOffset.x + pan.x).coerceIn(-maxPanX, maxPanX),
+                                y = (panOffset.y + pan.y).coerceIn(-maxPanY, maxPanY)
                             )
                         }
                     }
@@ -497,11 +581,6 @@ private fun SriLankaInteractiveClusterMap(
                         y += gridStep
                     }
 
-                    val minLat = 5.85
-                    val maxLat = 9.90
-                    val minLon = 79.45
-                    val maxLon = 81.95
-
                     fun project(lat: Double, lon: Double): Offset {
                         val nx = ((lon - minLon) / (maxLon - minLon)).toFloat().coerceIn(0.08f, 0.92f)
                         val ny = (1.0 - (lat - minLat) / (maxLat - minLat)).toFloat().coerceIn(0.06f, 0.94f)
@@ -531,6 +610,33 @@ private fun SriLankaInteractiveClusterMap(
                         color = AcousticTeal.copy(alpha = 0.6f),
                         style = Stroke(width = 2.5f)
                     )
+
+                    // Protected Reserve Sanctuary Rings
+                    val dashEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f), 0f)
+                    SriLankaConservationRegistry.protectedZones.forEach { zone ->
+                        val zonePos = project(zone.coordinate.latitude, zone.coordinate.longitude)
+                        val isFocused = focusedZoneName == zone.name
+                        val ringRadius = (18f * zoom.coerceAtMost(2.2f)).coerceIn(16f, 36f)
+                        drawCircle(
+                            color = ForestEmerald.copy(alpha = if (isFocused) 0.16f else 0.06f),
+                            radius = ringRadius,
+                            center = zonePos
+                        )
+                        drawCircle(
+                            color = ForestEmerald.copy(alpha = if (isFocused) 0.85f else 0.40f),
+                            radius = ringRadius,
+                            center = zonePos,
+                            style = Stroke(
+                                width = if (isFocused) 2.2f else 1.3f,
+                                pathEffect = dashEffect
+                            )
+                        )
+                        drawCircle(
+                            color = ForestEmerald.copy(alpha = if (isFocused) 0.9f else 0.45f),
+                            radius = if (isFocused) 3.5f else 2.2f,
+                            center = zonePos
+                        )
+                    }
 
                     // Optional user GPS pin
                     deviceLocation?.let { gps ->
@@ -604,7 +710,8 @@ private fun SriLankaInteractiveClusterMap(
                     color = MaterialTheme.colorScheme.background.copy(alpha = 0.85f)
                 ) {
                     Text(
-                        text = String.format(Locale.US, "5.9°N–9.8°N · %.1fx", zoom),
+                        text = focusedZoneName?.let { "$it · ${String.format(Locale.US, "%.1fx", zoom)}" }
+                            ?: String.format(Locale.US, "5.9°N–9.8°N · %.1fx", zoom),
                         style = MaterialTheme.typography.labelSmall,
                         color = AcousticTeal,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -633,17 +740,17 @@ private fun SriLankaInteractiveClusterMap(
                             IconButton(
                                 onClick = {
                                     zoom = (zoom - 0.5f).coerceAtLeast(1f)
-                                    if (zoom == 1f) panOffset = Offset.Zero
+                                    if (zoom == 1f) {
+                                        panOffset = Offset.Zero
+                                        focusedZoneName = null
+                                    }
                                 },
                                 modifier = Modifier.size(40.dp)
                             ) {
                                 Icon(Icons.Outlined.Remove, contentDescription = "Zoom out", tint = AcousticTeal, modifier = Modifier.size(18.dp))
                             }
                             IconButton(
-                                onClick = {
-                                    zoom = 1f
-                                    panOffset = Offset.Zero
-                                },
+                                onClick = { focusOnZone(null) },
                                 modifier = Modifier.size(40.dp)
                             ) {
                                 Icon(Icons.Outlined.Refresh, contentDescription = "Reset zoom", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
@@ -669,10 +776,10 @@ private fun SriLankaInteractiveClusterMap(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(AcousticTeal)
+                                .background(ForestEmerald)
                         )
                         Text(
-                            text = "Pinch/drag · Teal halo = recurring pattern · Tap pins",
+                            text = "Pinch/drag · Dashed ring = reserve · Teal halo = pattern",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -519,3 +519,279 @@ fun CategoryDistributionPanel(
         }
     }
 }
+
+data class SustainabilityMetrics(
+    val reserveBufferReports: Int = 0,
+    val humanVerificationRatePercent: Int = 0,
+    val multimodalCoveragePercent: Int = 0,
+    val activeCorridorsCount: Int = 0
+)
+
+data class CorridorWatchSummary(
+    val name: String,
+    val district: String,
+    val designation: String,
+    val totalReports: Int,
+    val pendingReports: Int
+)
+
+@Composable
+fun SustainabilityImpactPanel(
+    metrics: SustainabilityMetrics,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, ForestEmerald.copy(alpha = 0.35f))
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Measurable Conservation Impact",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Derived from actual reserve proximity, evidence density & human verification",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = DeepCanopyContainer
+                ) {
+                    Text(
+                        text = "${metrics.activeCorridorsCount} CORRIDORS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ForestEmerald,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ImpactMetricTile(
+                    label = "Reserve Buffer (≤10km)",
+                    value = "${metrics.reserveBufferReports}",
+                    hint = "Reports near protected zones",
+                    accent = ForestEmerald,
+                    modifier = Modifier.weight(1f)
+                )
+                ImpactMetricTile(
+                    label = "Human Verified",
+                    value = "${metrics.humanVerificationRatePercent}%",
+                    hint = "Confirmed by reviewers",
+                    accent = AcousticTeal,
+                    modifier = Modifier.weight(1f)
+                )
+                ImpactMetricTile(
+                    label = "Multimodal Proof",
+                    value = "${metrics.multimodalCoveragePercent}%",
+                    hint = "Photo / Audio + GPS",
+                    accent = SignalSky,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImpactMetricTile(
+    label: String,
+    value: String,
+    hint: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, CanopyOutlineSubtle)
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineSmall,
+                color = accent
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+fun CorridorWatchlistStrip(
+    corridors: List<CorridorWatchSummary>,
+    selectedCorridor: String?,
+    onSelectCorridor: (String?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (corridors.isEmpty()) return
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Protected Corridor Watchlist",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (selectedCorridor != null) {
+                Surface(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable { onSelectCorridor(null) },
+                    shape = RoundedCornerShape(6.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    Text(
+                        text = "Show All",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AcousticTeal,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+
+        androidx.compose.foundation.lazy.LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(corridors.size) { index ->
+                val corridor = corridors[index]
+                val isSelected = selectedCorridor == corridor.name
+                Surface(
+                    modifier = Modifier
+                        .width(204.dp)
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            onSelectCorridor(if (isSelected) null else corridor.name)
+                        }
+                        .testTag("corridor_card_${corridor.district}"),
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isSelected) DeepCanopyContainer.copy(alpha = 0.7f) else MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isSelected) ForestEmerald else CanopyOutlineSubtle
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = corridor.district.uppercase(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AcousticTeal
+                            )
+                            Text(
+                                text = "${corridor.totalReports} logs",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ForestEmerald
+                            )
+                        }
+                        Text(
+                            text = corridor.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = corridor.designation,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (corridor.pendingReports > 0) {
+                            Text(
+                                text = "${corridor.pendingReports} awaiting human review",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AmberReview
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LiveAcousticWaveformCanvas(
+    amplitudes: List<Float>,
+    modifier: Modifier = Modifier
+) {
+    val samples = if (amplitudes.isEmpty()) List(24) { 0.08f } else amplitudes
+    val emerald = ForestEmerald
+    val teal = AcousticTeal
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(44.dp)
+    ) {
+        val barCount = samples.size.coerceAtLeast(1)
+        val totalW = size.width
+        val totalH = size.height
+        val slotW = totalW / barCount
+        val barW = (slotW * 0.56f).coerceAtLeast(3f)
+
+        samples.forEachIndexed { idx, rawAmp ->
+            val amp = rawAmp.coerceIn(0.08f, 1f)
+            val barH = (totalH * amp).coerceAtLeast(5f)
+            val x = idx * slotW + (slotW - barW) / 2f
+            val y = (totalH - barH) / 2f
+            drawRoundRect(
+                color = if (amp > 0.65f) teal else emerald,
+                topLeft = Offset(x, y),
+                size = androidx.compose.ui.geometry.Size(barW, barH),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(barW / 2f, barW / 2f)
+            )
+        }
+    }
+}
+

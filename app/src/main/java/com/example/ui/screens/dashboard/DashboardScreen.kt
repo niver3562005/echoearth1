@@ -62,9 +62,11 @@ import com.example.data.repository.FirestoreObservationRepository
 import com.example.ui.components.ActivityOverviewChart
 import com.example.ui.components.CategoryBadge
 import com.example.ui.components.CategoryDistributionPanel
+import com.example.ui.components.CorridorWatchlistStrip
 import com.example.ui.components.DataOriginBadge
 import com.example.ui.components.ObservationCard
 import com.example.ui.components.ObservationDetailSheet
+import com.example.ui.components.SustainabilityImpactPanel
 import com.example.ui.components.TelemetryMetricCard
 import com.example.ui.theme.AcousticTeal
 import com.example.ui.theme.AmberReview
@@ -154,6 +156,18 @@ fun DashboardScreen(
                 )
             }
 
+            item(key = "sustainability_impact") {
+                SustainabilityImpactPanel(metrics = state.sustainabilityMetrics)
+            }
+
+            item(key = "corridor_watchlist") {
+                CorridorWatchlistStrip(
+                    corridors = state.corridorWatchlist,
+                    selectedCorridor = state.selectedCorridor,
+                    onSelectCorridor = viewModel::selectCorridor
+                )
+            }
+
             item(key = "analytics_section") {
                 if (isWide) {
                     Row(
@@ -197,6 +211,7 @@ fun DashboardScreen(
                     onSearchChange = viewModel::updateSearchQuery,
                     onTogglePending = viewModel::togglePendingOnly,
                     onClearCategory = { viewModel.selectCategory(null) },
+                    onClearCorridor = { viewModel.selectCorridor(null) },
                     onNavigateToEvidence = onNavigateToEvidence
                 )
             }
@@ -206,6 +221,7 @@ fun DashboardScreen(
                     EmptyObservationsCard(
                         onResetFilters = {
                             viewModel.selectCategory(null)
+                            viewModel.selectCorridor(null)
                             viewModel.setPendingOnly(false)
                             viewModel.updateSearchQuery("")
                         }
@@ -601,6 +617,7 @@ private fun RecentObservationsHeader(
     onSearchChange: (String) -> Unit,
     onTogglePending: () -> Unit,
     onClearCategory: () -> Unit,
+    onClearCorridor: () -> Unit,
     onNavigateToEvidence: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -695,6 +712,18 @@ private fun RecentObservationsHeader(
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = cat.accentColor.copy(alpha = 0.2f),
                         selectedLabelColor = cat.accentColor
+                    )
+                )
+            }
+
+            state.selectedCorridor?.let { corridor ->
+                FilterChip(
+                    selected = true,
+                    onClick = onClearCorridor,
+                    label = { Text("${corridor.substringBefore(" ")} ×") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = ForestEmerald.copy(alpha = 0.2f),
+                        selectedLabelColor = ForestEmerald
                     )
                 )
             }

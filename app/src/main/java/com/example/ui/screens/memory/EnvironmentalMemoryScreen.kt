@@ -1,5 +1,7 @@
 package com.example.ui.screens.memory
 
+import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,22 +10,33 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Hub
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,6 +48,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.ai.GeminiMemorySynthesizer
+import com.example.data.ai.MemorySynthesisResult
 import com.example.data.model.DataOrigin
 import com.example.data.model.EnvironmentalObservation
 import com.example.data.model.RecurringPattern
@@ -47,6 +62,7 @@ import com.example.ui.theme.AmberReview
 import com.example.ui.theme.CanopyOutlineSubtle
 import com.example.ui.theme.DeepCanopyContainer
 import com.example.ui.theme.ForestEmerald
+import com.example.ui.theme.ObsidianCanvas
 import com.example.ui.theme.SignalCoral
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
@@ -60,6 +76,7 @@ fun EnvironmentalMemoryScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = remember(context) { FirestoreObservationRepository(context) }
+    val synthesizer = remember { GeminiMemorySynthesizer() }
 
     var streamError by remember { mutableStateOf<String?>(null) }
     val patterns by remember(repository, currentUserId) {
@@ -75,9 +92,29 @@ fun EnvironmentalMemoryScreen(
             .catch { emit(emptyList()) }
     }.collectAsStateWithLifecycle(initialValue = emptyList())
 
+    val synthesisByPattern = remember { mutableStateMapOf<String, MemorySynthesisResult>() }
+    val synthesizingIds = remember { mutableStateMapOf<String, Boolean>() }
+    val synthesisErrors = remember { mutableStateMapOf<String, String>() }
+
     val livePatterns = remember(patterns) { patterns.filter { it.dataOrigin != DataOrigin.CONTROLLED_SAMPLE } }
     val samplePatterns = remember(patterns) { patterns.filter { it.dataOrigin == DataOrigin.CONTROLLED_SAMPLE } }
     var selectedObservation by remember { mutableStateOf<EnvironmentalObservation?>(null) }
+
+    val triggerSynthesis: (RecurringPattern) -> Unit = { pattern ->
+        val linked = observations.filter { it.id in pattern.supportingObservationIds }
+        synthesizingIds[pattern.id] = true
+        synthesisErrors.remove(pattern.id)
+        scope.launch {
+            synthesizer.synthesizePattern(pattern, linked)
+                .onSuccess { res ->
+                    synthesisByPattern[pattern.id] = res
+                }
+                .onFailure { err ->
+                    synthesisErrors[pattern.id] = err.localizedMessage ?: "Unable to synthesize brief right now."
+                }
+            synthesizingIds[pattern.id] = false
+        }
+    }
 
     LazyColumn(
         modifier = modifier
@@ -94,7 +131,7 @@ fun EnvironmentalMemoryScreen(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Compares live Firestore & sample observations by Haversine distance (≤5 km), category, and 14-day window to surface candidate recurring patterns.",
+                    text = "Clusters observations by distance (≤5 km), category, and 14-day window, and synthesizes trilingual (EN · SI · TA) conservation briefs via Gemini AI.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -167,6 +204,18 @@ fun EnvironmentalMemoryScreen(
                     pattern = pattern,
                     observations = observations,
                     isLive = true,
+                    isSynthesizing = synthesizingIds[pattern.id] == true,
+                    synthesisResult = synthesisByPattern[pattern.id],
+                    synthesisError = synthesisErrors[pattern.id],
+                    onSynthesize = { triggerSynthesis(pattern) },
+                    onShareDispatch = { text ->
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_SUBJECT, "EchoEarth Corridor Advisory: ${pattern.title}")
+                            putExtra(Intent.EXTRA_TEXT, text)
+                        }
+                        context.startActivity(Intent.createChooser(intent, "Share Corridor Advisory"))
+                    },
                     onInspectObservation = { selectedObservation = it }
                 )
             }
@@ -192,6 +241,18 @@ fun EnvironmentalMemoryScreen(
                 pattern = pattern,
                 observations = observations,
                 isLive = false,
+                isSynthesizing = synthesizingIds[pattern.id] == true,
+                synthesisResult = synthesisByPattern[pattern.id],
+                synthesisError = synthesisErrors[pattern.id],
+                onSynthesize = { triggerSynthesis(pattern) },
+                onShareDispatch = { text ->
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "EchoEarth Corridor Advisory: ${pattern.title}")
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    }
+                    context.startActivity(Intent.createChooser(intent, "Share Corridor Advisory"))
+                },
                 onInspectObservation = { selectedObservation = it }
             )
         }
@@ -247,8 +308,15 @@ private fun MemoryPatternCard(
     pattern: RecurringPattern,
     observations: List<EnvironmentalObservation>,
     isLive: Boolean,
+    isSynthesizing: Boolean,
+    synthesisResult: MemorySynthesisResult?,
+    synthesisError: String?,
+    onSynthesize: () -> Unit,
+    onShareDispatch: (String) -> Unit,
     onInspectObservation: (EnvironmentalObservation) -> Unit
 ) {
+    var selectedLang by remember { mutableStateOf("EN") }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -339,6 +407,119 @@ private fun MemoryPatternCard(
                             color = AcousticTeal,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
+                    }
+                }
+            }
+
+            Button(
+                onClick = onSynthesize,
+                enabled = !isSynthesizing,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ForestEmerald,
+                    contentColor = ObsidianCanvas
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .testTag("btn_synthesize_${pattern.id}")
+            ) {
+                if (isSynthesizing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        color = ObsidianCanvas,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Synthesizing Trilingual Brief...", maxLines = 1)
+                } else {
+                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (synthesisResult == null) "Generate Trilingual Brief (Gemini AI)" else "Regenerate Corridor Brief",
+                        maxLines = 1
+                    )
+                }
+            }
+
+            synthesisError?.let { err ->
+                Text(
+                    text = err,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SignalCoral
+                )
+            }
+
+            AnimatedVisibility(visible = synthesisResult != null) {
+                synthesisResult?.let { res ->
+                    val activeDispatch = when (selectedLang) {
+                        "SI" -> res.advisorySi
+                        "TA" -> res.advisoryTa
+                        else -> res.advisoryEn
+                    }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, AcousticTeal.copy(alpha = 0.45f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Gemini Corridor Synthesis (${res.latencyMs}ms)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = AcousticTeal
+                                )
+                                DataOriginBadge(origin = DataOrigin.LIVE_GEMINI)
+                            }
+                            Text(
+                                text = res.corridorAssessment,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Conservation Outcome: ${res.measurableOutcome}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ForestEmerald
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("EN" to "English", "SI" to "සිංහල", "TA" to "தமிழ்").forEach { (code, label) ->
+                                    FilterChip(
+                                        selected = selectedLang == code,
+                                        onClick = { selectedLang = code },
+                                        label = { Text(label) }
+                                    )
+                                }
+                            }
+                            Text(
+                                text = activeDispatch,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Limitations: ${res.uncertaintyNote}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AmberReview
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    onShareDispatch(
+                                        "${pattern.title}\n\n[$selectedLang Dispatch]\n$activeDispatch\n\nConservation Outcome: ${res.measurableOutcome}\nLimitations: ${res.uncertaintyNote}"
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Share $selectedLang Community Dispatch")
+                            }
+                        }
                     }
                 }
             }
