@@ -1,0 +1,6 @@
+{
+  "name": "EchoEarth",
+  "description": "AI-powered environmental intelligence platform for Sri Lanka. Listen to the environment. Understand its changes. Protect what matters.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

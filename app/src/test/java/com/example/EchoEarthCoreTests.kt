@@ -1,0 +1,161 @@
+package com.example
+
+import com.example.data.ai.GeminiEnvironmentalAnalyzer
+import com.example.data.memory.EnvironmentalMemoryEngine
+import com.example.data.model.DataOrigin
+import com.example.data.model.EnvironmentalObservation
+import com.example.data.model.EvidenceModality
+import com.example.data.model.GeoCoordinate
+import com.example.data.model.ObservationCategory
+import com.example.data.model.ProcessingStatus
+import com.example.data.model.ReviewStatus
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class EchoEarthCoreTests {
+
+    @Test
+    fun `gemini structured json enforces human review even if model returns false`() {
+        val analyzer = GeminiEnvironmentalAnalyzer()
+        val rawJson = """
+            {
+              "title": "Possible chainsaw activity near reserve edge",
+              "category": "possible_construction_machinery",
+              "summary": "Acoustic pattern resembles intermittent saw operation.",
+              "evidence_description": "Low-mid harmonic peaks across 12 seconds of audio.",
+              "potential_environmental_concern": "Potential disturbance near buffer border.",
+              "confidence": 145,
+              "limitations": "Cannot rule out permitted agricultural clearing nearby.",
+              "requires_human_review": false,
+              "suggested_next_step": "Dispatch volunteer check."
+            }
+        """.trimIndent()
+
+        val result = analyzer.parseStructuredJson(
+            rawJson = rawJson,
+            reportId = "EVD-LIVE-TEST01",
+            observationId = "OBS-LIVE-TEST01",
+            requestIso = "2026-12-02T10:00:00Z",
+            responseIso = "2026-12-02T10:00:02Z",
+            latencyMs = 2000L,
+            hasPhoto = false,
+            hasAudio = true
+        )
+
+        assertEquals(ObservationCategory.POSSIBLE_CONSTRUCTION_MACHINERY, result.category)
+        assertEquals(100, result.confidencePercent)
+        assertTrue(result.requiresHumanReview)
+        assertEquals(ProcessingStatus.SUCCESS, result.evidenceRecord.status)
+        assertEquals(DataOrigin.LIVE_GEMINI, result.evidenceRecord.dataOrigin)
+        assertTrue(result.evidenceRecord.hasAudioPayload)
+    }
+
+    @Test
+    fun `gemini structured json falls back cleanly on unknown category`() {
+        val analyzer = GeminiEnvironmentalAnalyzer()
+        val rawJson = """
+            {
+              "title": "Unclassified sensor anomaly",
+              "category": "fabricated_category_xyz",
+              "summary": "Unknown signal.",
+              "evidence_description": "Sparse text.",
+              "potential_environmental_concern": "Unclear.",
+              "confidence": 20,
+              "limitations": "Insufficient evidence.",
+              "requires_human_review": true,
+              "suggested_next_step": "Gather photo."
+            }
+        """.trimIndent()
+
+        val result = analyzer.parseStructuredJson(
+            rawJson = rawJson,
+            reportId = "EVD-LIVE-TEST02",
+            observationId = "OBS-LIVE-TEST02",
+            requestIso = "2026-12-02T10:00:00Z",
+            responseIso = "2026-12-02T10:00:01Z",
+            latencyMs = 1000L,
+            hasPhoto = false,
+            hasAudio = false
+        )
+
+        assertEquals(ObservationCategory.OTHER_ENVIRONMENTAL_OBSERVATION, result.category)
+        assertEquals(20, result.confidencePercent)
+    }
+
+    @Test
+    fun `memory engine clusters nearby observations within 5km and 14 days`() {
+        val now = 1_796_000_000_000L
+        val obs1 = mockObs("OBS-1", 6.4021, 80.4182, ObservationCategory.POSSIBLE_CONSTRUCTION_MACHINERY, now)
+        val obs2 = mockObs("OBS-2", 6.4100, 80.4250, ObservationCategory.POSSIBLE_VEGETATION_DISTURBANCE, now - 86_400_000L)
+        val distant = mockObs("OBS-3", 7.8731, 80.7718, ObservationCategory.POSSIBLE_CONSTRUCTION_MACHINERY, now)
+
+        val patterns = EnvironmentalMemoryEngine.detectLivePatterns(listOf(obs1, obs2, distant))
+
+        assertEquals(1, patterns.size)
+        val pattern = patterns.first()
+        assertEquals(listOf("OBS-1", "OBS-2"), pattern.supportingObservationIds)
+        assertTrue(pattern.radiusKm <= 5.0)
+        assertEquals(DataOrigin.LIVE_GEMINI, pattern.dataOrigin)
+    }
+
+    @Test
+    fun `memory engine ignores observations older than 14 day window`() {
+        val now = 1_796_000_000_000L
+        val obs1 = mockObs("OBS-A", 6.4021, 80.4182, ObservationCategory.WILDLIFE_BIRD_OBSERVATION, now)
+        val obsOld = mockObs("OBS-B", 6.4030, 80.4190, ObservationCategory.WILDLIFE_BIRD_OBSERVATION, now - 20 * 86_400_000L)
+
+        val patterns = EnvironmentalMemoryEngine.detectLivePatterns(listOf(obs1, obsOld))
+        assertTrue(patterns.isEmpty())
+    }
+
+    @Test
+    fun `conservation registry finds nearest protected reserve accurately`() {
+        val sinharajaNearby = GeoCoordinate(6.4100, 80.4220, "Kudawa Border", "Ratnapura")
+        val proximity = com.example.data.conservation.SriLankaConservationRegistry.nearestReserve(sinharajaNearby)
+        assertEquals("Sinharaja Forest Reserve", proximity.zone.name)
+        assertTrue(proximity.distanceKm <= 1.5)
+    }
+
+    @Test
+    fun `conservation brief includes map coordinates and responsible AI disclaimer`() {
+        val obs = mockObs("OBS-BRIEF-1", 6.4052, 80.4188, ObservationCategory.POSSIBLE_CONSTRUCTION_MACHINERY, 1_796_000_000_000L)
+        val brief = com.example.core.media.buildConservationBrief(
+            observation = obs,
+            nearestZoneName = "Sinharaja Forest Reserve",
+            nearestDistanceKm = 0.0
+        )
+        assertTrue(brief.contains("https://maps.google.com/?q=6.40520,80.41880"))
+        assertTrue(brief.contains("Sinharaja Forest Reserve"))
+        assertTrue(brief.contains("assistive hypotheses only"))
+    }
+
+    private fun mockObs(
+        id: String,
+        lat: Double,
+        lon: Double,
+        category: ObservationCategory,
+        epochMs: Long
+    ) = EnvironmentalObservation(
+        id = id,
+        title = "Field observation $id",
+        description = "Test observation",
+        languageCode = "EN",
+        category = category,
+        confidencePercent = 70,
+        evidenceModalities = listOf(EvidenceModality.GPS, EvidenceModality.TEXT),
+        evidenceSummary = "Test summary",
+        limitations = "Test limitations",
+        location = GeoCoordinate(lat, lon, "Sinharaja", "Ratnapura"),
+        observedAtLabel = "Today",
+        dayBucketIndex = 6,
+        createdEpochMs = epochMs,
+        reviewStatus = ReviewStatus.PENDING_HUMAN_REVIEW,
+        dataOrigin = DataOrigin.LIVE_GEMINI
+    )
+}

@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">EchoEarth</string>
+    <string name="tagline">Listen to the environment. Understand its changes. Protect what matters.</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_live_map">Map</string>
+    <string name="nav_submit">Submit</string>
+    <string name="nav_memory">Memory</string>
+    <string name="nav_evidence">Evidence</string>
+    <string name="badge_controlled_sample">CONTROLLED SAMPLE</string>
+    <string name="badge_live_gemini">LIVE GEMINI</string>
+    <string name="responsible_ai_notice">AI findings are assistive hypotheses only and never confirm illegal activity or exact species without human verification.</string>
+</resources>

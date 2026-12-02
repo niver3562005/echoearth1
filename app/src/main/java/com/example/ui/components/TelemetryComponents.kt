@@ -1,0 +1,521 @@
+package com.example.ui.components
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.data.model.DataOrigin
+import com.example.data.model.ObservationCategory
+import com.example.data.model.ReviewStatus
+import com.example.ui.theme.AcousticTeal
+import com.example.ui.theme.AmberReview
+import com.example.ui.theme.AmberReviewContainer
+import com.example.ui.theme.CanopyOutline
+import com.example.ui.theme.CanopyOutlineSubtle
+import com.example.ui.theme.DeepCanopyContainer
+import com.example.ui.theme.ForestEmerald
+import com.example.ui.theme.SignalCoral
+import com.example.ui.theme.SignalCoralContainer
+import com.example.ui.theme.SignalSky
+
+@Composable
+fun DataOriginBadge(
+    origin: DataOrigin,
+    modifier: Modifier = Modifier
+) {
+    val (bgColor, textColor, borderColor) = when (origin) {
+        DataOrigin.CONTROLLED_SAMPLE -> Triple(
+            AmberReviewContainer,
+            AmberReview,
+            AmberReview.copy(alpha = 0.45f)
+        )
+        DataOrigin.LIVE_GEMINI -> Triple(
+            DeepCanopyContainer,
+            ForestEmerald,
+            ForestEmerald.copy(alpha = 0.55f)
+        )
+        DataOrigin.MANUAL_FALLBACK -> Triple(
+            SignalSky.copy(alpha = 0.14f),
+            SignalSky,
+            SignalSky.copy(alpha = 0.45f)
+        )
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(6.dp),
+        color = bgColor,
+        border = BorderStroke(1.dp, borderColor)
+    ) {
+        Text(
+            text = origin.badgeLabel,
+            style = MaterialTheme.typography.labelSmall,
+            color = textColor,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+        )
+    }
+}
+
+@Composable
+fun ReviewStatusBadge(
+    status: ReviewStatus,
+    modifier: Modifier = Modifier
+) {
+    val (bgColor, fgColor) = when (status) {
+        ReviewStatus.PENDING_HUMAN_REVIEW -> AmberReviewContainer to AmberReview
+        ReviewStatus.IN_REVIEW -> SignalSky.copy(alpha = 0.14f) to SignalSky
+        ReviewStatus.HUMAN_VERIFIED -> DeepCanopyContainer to ForestEmerald
+        ReviewStatus.NEEDS_MORE_EVIDENCE -> SignalCoralContainer to SignalCoral
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(6.dp),
+        color = bgColor
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(fgColor)
+            )
+            Text(
+                text = status.label,
+                style = MaterialTheme.typography.labelSmall,
+                color = fgColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+fun CategoryBadge(
+    category: ObservationCategory,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(6.dp),
+        color = category.accentColor.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, category.accentColor.copy(alpha = 0.35f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(category.accentColor)
+            )
+            Text(
+                text = category.shortLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = category.accentColor,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+fun TelemetryMetricCard(
+    title: String,
+    value: String,
+    subtitle: String,
+    icon: ImageVector,
+    accentColor: Color,
+    modifier: Modifier = Modifier,
+    isHighlighted: Boolean = false,
+    onClick: (() -> Unit)? = null
+) {
+    val borderColor by animateColorAsState(
+        targetValue = if (isHighlighted) accentColor else CanopyOutlineSubtle,
+        animationSpec = tween(220),
+        label = "metricBorder"
+    )
+    Surface(
+        modifier = modifier
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(onClick = onClick)
+                } else {
+                    Modifier
+                }
+            ),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, borderColor),
+        tonalElevation = 2.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(accentColor.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = value,
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+fun ActivityOverviewChart(
+    dailyCounts: List<Int>,
+    modifier: Modifier = Modifier
+) {
+    val values = if (dailyCounts.isEmpty()) List(7) { 0 } else dailyCounts
+    val maxVal = (values.maxOrNull() ?: 1).coerceAtLeast(2)
+    val lineColor = AcousticTeal
+    val fillTop = ForestEmerald.copy(alpha = 0.28f)
+    val gridColor = CanopyOutline.copy(alpha = 0.35f)
+    val dayLabels = listOf("D-6", "D-5", "D-4", "D-3", "D-2", "Yest", "Today")
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, CanopyOutlineSubtle)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Environmental Activity Overview",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "7-day observation cadence across Sri Lanka corridors",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                DataOriginBadge(origin = DataOrigin.CONTROLLED_SAMPLE)
+            }
+
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(128.dp)
+                    .padding(top = 8.dp, bottom = 4.dp)
+            ) {
+                val w = size.width
+                val h = size.height
+                val topPad = 12f
+                val bottomPad = 12f
+                val chartH = (h - topPad - bottomPad).coerceAtLeast(1f)
+
+                // Horizontal telemetry grid lines
+                for (i in 0..2) {
+                    val y = topPad + (chartH / 2f) * i
+                    drawLine(
+                        color = gridColor,
+                        start = Offset(0f, y),
+                        end = Offset(w, y),
+                        strokeWidth = 1.5f
+                    )
+                }
+
+                val stepX = if (values.size > 1) w / (values.size - 1) else w
+                val points = values.mapIndexed { idx, count ->
+                    val x = idx * stepX
+                    val ratio = count.toFloat() / maxVal.toFloat()
+                    val y = topPad + chartH * (1f - ratio)
+                    Offset(x, y)
+                }
+
+                if (points.size >= 2) {
+                    val strokePath = Path().apply {
+                        moveTo(points.first().x, points.first().y)
+                        for (i in 1 until points.size) {
+                            val prev = points[i - 1]
+                            val curr = points[i]
+                            val midX = (prev.x + curr.x) / 2f
+                            cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
+                        }
+                    }
+
+                    val fillPath = Path().apply {
+                        addPath(strokePath)
+                        lineTo(points.last().x, h)
+                        lineTo(points.first().x, h)
+                        close()
+                    }
+
+                    drawPath(
+                        path = fillPath,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(fillTop, Color.Transparent),
+                            startY = topPad,
+                            endY = h
+                        )
+                    )
+
+                    drawPath(
+                        path = strokePath,
+                        color = lineColor,
+                        style = Stroke(width = 4.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                }
+
+                points.forEach { pt ->
+                    drawCircle(
+                        color = Color(0xFF0A0E0D),
+                        radius = 8f,
+                        center = pt
+                    )
+                    drawCircle(
+                        color = ForestEmerald,
+                        radius = 5f,
+                        center = pt
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                dayLabels.take(values.size).forEachIndexed { idx, label ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "${values[idx]}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CategoryDistributionPanel(
+    counts: Map<ObservationCategory, Int>,
+    selectedCategory: ObservationCategory?,
+    onSelectCategory: (ObservationCategory?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val maxCount = (counts.values.maxOrNull() ?: 1).coerceAtLeast(1)
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, CanopyOutlineSubtle)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Environmental Categories",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Tap any category to filter observations",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (selectedCategory != null) {
+                    Surface(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onSelectCategory(null) }
+                            .testTag("clear_category_filter"),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ) {
+                        Text(
+                            text = "Clear Filter",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AcousticTeal,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+
+            ObservationCategory.entries.forEach { category ->
+                val count = counts[category] ?: 0
+                val isSelected = selectedCategory == category
+                val ratio = count.toFloat() / maxCount.toFloat()
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            if (isSelected) category.accentColor.copy(alpha = 0.12f)
+                            else Color.Transparent
+                        )
+                        .clickable {
+                            onSelectCategory(if (isSelected) null else category)
+                        }
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                        .testTag("category_row_${category.wireKey}"),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(category.accentColor)
+                            )
+                            Text(
+                                text = category.displayName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Text(
+                            text = count.toString(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = category.accentColor
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(fraction = ratio.coerceIn(0.06f, 1f))
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(category.accentColor)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

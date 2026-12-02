@@ -1,0 +1,209 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything unless explicitly permitted below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'possible_construction_machinery',
+        'possible_vegetation_disturbance',
+        'wildlife_bird_observation',
+        'unusual_environmental_noise',
+        'other_environmental_observation'
+      ];
+    }
+
+    function isValidReviewStatus(status) {
+      return status in [
+        'PENDING_HUMAN_REVIEW',
+        'IN_REVIEW',
+        'HUMAN_VERIFIED',
+        'NEEDS_MORE_EVIDENCE'
+      ];
+    }
+
+    function isValidObservation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
+        data.description is string && data.description.size() >= 3 && data.description.size() <= 2000 &&
+        data.languageCode in ['EN', 'SI', 'TA', 'EN / SI', 'EN / TA'] &&
+        isValidCategory(data.category) &&
+        data.confidencePercent is int && data.confidencePercent >= 0 && data.confidencePercent <= 100 &&
+        data.evidenceModalities is list && data.evidenceModalities.size() <= 6 &&
+        (data.evidenceModalities.size() == 0 || data.evidenceModalities[0] is string) &&
+        data.evidenceSummary is string && data.evidenceSummary.size() >= 1 && data.evidenceSummary.size() <= 1500 &&
+        data.potentialConcern is string && data.potentialConcern.size() >= 1 && data.potentialConcern.size() <= 1000 &&
+        data.limitations is string && data.limitations.size() >= 1 && data.limitations.size() <= 1500 &&
+        data.suggestedNextStep is string && data.suggestedNextStep.size() >= 1 && data.suggestedNextStep.size() <= 1000 &&
+        data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+        data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+        data.siteName is string && data.siteName.size() >= 2 && data.siteName.size() <= 150 &&
+        data.district is string && data.district.size() >= 2 && data.district.size() <= 100 &&
+        isValidReviewStatus(data.reviewStatus) &&
+        data.dataOrigin in ['LIVE_GEMINI', 'MANUAL_FALLBACK'] &&
+        data.requiresHumanReview is bool &&
+        data.hasPhoto is bool &&
+        data.hasAudio is bool &&
+        (!('audioDurationSec' in data) || (data.audioDurationSec is int && data.audioDurationSec >= 0 && data.audioDurationSec <= 600)) &&
+        (!('photoThumbnailBase64' in data) || (data.photoThumbnailBase64 is string && data.photoThumbnailBase64.size() <= 350000)) &&
+        (!('reviewerNote' in data) || (data.reviewerNote is string && data.reviewerNote.size() <= 500));
+    }
+
+    function isValidEvidenceLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.observationId is string && data.observationId.size() >= 1 && data.observationId.size() <= 128 &&
+        data.modelIdentifier is string && data.modelIdentifier.size() >= 3 && data.modelIdentifier.size() <= 100 &&
+        data.requestTimestampIso is string && data.requestTimestampIso.size() >= 5 && data.requestTimestampIso.size() <= 64 &&
+        data.responseTimestampIso is string && data.responseTimestampIso.size() >= 5 && data.responseTimestampIso.size() <= 64 &&
+        data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 300000 &&
+        data.processingStatus in ['SUCCESS', 'FAILED', 'INCOMPLETE'] &&
+        isValidCategory(data.structuredCategory) &&
+        data.confidencePercent is int && data.confidencePercent >= 0 && data.confidencePercent <= 100 &&
+        data.rawJsonResponse is string && data.rawJsonResponse.size() <= 8000 &&
+        data.rationale is string && data.rationale.size() <= 2000 &&
+        data.limitations is string && data.limitations.size() <= 2000 &&
+        data.hasPhotoPayload is bool &&
+        data.hasAudioPayload is bool &&
+        data.dataOrigin == 'LIVE_GEMINI' &&
+        (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 1000));
+    }
+
+    function isValidMemoryPattern(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
+        isValidCategory(data.category) &&
+        data.region is string && data.region.size() >= 2 && data.region.size() <= 150 &&
+        data.radiusKm is number && data.radiusKm >= 0.0 && data.radiusKm <= 500.0 &&
+        data.dateWindow is string && data.dateWindow.size() >= 2 && data.dateWindow.size() <= 100 &&
+        data.patternConfidenceLabel is string && data.patternConfidenceLabel.size() >= 2 && data.patternConfidenceLabel.size() <= 120 &&
+        data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 1500 &&
+        data.supportingObservationIds is list && data.supportingObservationIds.size() <= 20 &&
+        (data.supportingObservationIds.size() == 0 || data.supportingObservationIds[0] is string) &&
+        data.dataOrigin == 'LIVE_GEMINI';
+    }
+
+    match /users/{userId}/observations/{observationId} {
+      allow get: if isOwner(userId) && isValidId(observationId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(observationId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'description', 'languageCode', 'category',
+                         'confidencePercent', 'evidenceModalities', 'evidenceSummary',
+                         'potentialConcern', 'limitations', 'suggestedNextStep',
+                         'latitude', 'longitude', 'siteName', 'district',
+                         'reviewStatus', 'dataOrigin', 'requiresHumanReview',
+                         'hasPhoto', 'hasAudio', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'description', 'languageCode', 'category',
+                         'confidencePercent', 'evidenceModalities', 'evidenceSummary',
+                         'potentialConcern', 'limitations', 'suggestedNextStep',
+                         'latitude', 'longitude', 'siteName', 'district',
+                         'reviewStatus', 'dataOrigin', 'requiresHumanReview',
+                         'hasPhoto', 'hasAudio', 'audioDurationSec',
+                         'photoThumbnailBase64', 'reviewerNote', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidObservation(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(observationId) &&
+                       isValidObservation(incoming(), userId) &&
+                       existing().reviewStatus != 'HUMAN_VERIFIED' &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['reviewStatus', 'reviewerNote', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(observationId);
+    }
+
+    match /users/{userId}/evidenceLogs/{reportId} {
+      allow get: if isOwner(userId) && isValidId(reportId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(reportId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'observationId', 'modelIdentifier',
+                         'requestTimestampIso', 'responseTimestampIso', 'latencyMs',
+                         'processingStatus', 'structuredCategory', 'confidencePercent',
+                         'rawJsonResponse', 'rationale', 'limitations',
+                         'hasPhotoPayload', 'hasAudioPayload', 'dataOrigin', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'observationId', 'modelIdentifier',
+                         'requestTimestampIso', 'responseTimestampIso', 'latencyMs',
+                         'processingStatus', 'structuredCategory', 'confidencePercent',
+                         'rawJsonResponse', 'rationale', 'limitations',
+                         'hasPhotoPayload', 'hasAudioPayload', 'errorMessage',
+                         'dataOrigin', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidEvidenceLog(incoming(), userId);
+
+      allow update, delete: if false;
+    }
+
+    match /users/{userId}/memoryPatterns/{patternId} {
+      allow get: if isOwner(userId) && isValidId(patternId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(patternId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'category', 'region', 'radiusKm',
+                         'dateWindow', 'patternConfidenceLabel', 'summary',
+                         'supportingObservationIds', 'dataOrigin', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'category', 'region', 'radiusKm',
+                         'dateWindow', 'patternConfidenceLabel', 'summary',
+                         'supportingObservationIds', 'dataOrigin', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidMemoryPattern(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(patternId) &&
+                       isValidMemoryPattern(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'radiusKm', 'dateWindow', 'patternConfidenceLabel',
+                         'summary', 'supportingObservationIds', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(patternId);
+    }
+  }
+}
