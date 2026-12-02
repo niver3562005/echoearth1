@@ -28,7 +28,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -290,82 +292,113 @@ fun ActivityOverviewChart(
                 DataOriginBadge(origin = DataOrigin.CONTROLLED_SAMPLE)
             }
 
-            Canvas(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(128.dp)
-                    .padding(top = 8.dp, bottom = 4.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF0A0F0E))
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
             ) {
-                val w = size.width
-                val h = size.height
-                val topPad = 12f
-                val bottomPad = 12f
-                val chartH = (h - topPad - bottomPad).coerceAtLeast(1f)
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(132.dp)
+                        .padding(top = 8.dp, bottom = 4.dp)
+                ) {
+                    val w = size.width
+                    val h = size.height
+                    val topPad = 12f
+                    val bottomPad = 12f
+                    val chartH = (h - topPad - bottomPad).coerceAtLeast(1f)
 
-                // Horizontal telemetry grid lines
-                for (i in 0..2) {
-                    val y = topPad + (chartH / 2f) * i
-                    drawLine(
-                        color = gridColor,
-                        start = Offset(0f, y),
-                        end = Offset(w, y),
-                        strokeWidth = 1.5f
-                    )
-                }
-
-                val stepX = if (values.size > 1) w / (values.size - 1) else w
-                val points = values.mapIndexed { idx, count ->
-                    val x = idx * stepX
-                    val ratio = count.toFloat() / maxVal.toFloat()
-                    val y = topPad + chartH * (1f - ratio)
-                    Offset(x, y)
-                }
-
-                if (points.size >= 2) {
-                    val strokePath = Path().apply {
-                        moveTo(points.first().x, points.first().y)
-                        for (i in 1 until points.size) {
-                            val prev = points[i - 1]
-                            val curr = points[i]
-                            val midX = (prev.x + curr.x) / 2f
-                            cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
-                        }
-                    }
-
-                    val fillPath = Path().apply {
-                        addPath(strokePath)
-                        lineTo(points.last().x, h)
-                        lineTo(points.first().x, h)
-                        close()
-                    }
-
-                    drawPath(
-                        path = fillPath,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(fillTop, Color.Transparent),
-                            startY = topPad,
-                            endY = h
+                    // Horizontal telemetry grid lines
+                    for (i in 0..3) {
+                        val y = topPad + (chartH / 3f) * i
+                        drawLine(
+                            color = gridColor,
+                            start = Offset(0f, y),
+                            end = Offset(w, y),
+                            strokeWidth = 1f
                         )
-                    )
+                    }
 
-                    drawPath(
-                        path = strokePath,
-                        color = lineColor,
-                        style = Stroke(width = 4.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    )
-                }
+                    val stepX = if (values.size > 1) w / (values.size - 1) else w
+                    // Vertical telemetry cross-grid lines
+                    for (idx in values.indices) {
+                        val vx = idx * stepX
+                        drawLine(
+                            color = gridColor.copy(alpha = 0.22f),
+                            start = Offset(vx, topPad),
+                            end = Offset(vx, h),
+                            strokeWidth = 1f
+                        )
+                    }
 
-                points.forEach { pt ->
-                    drawCircle(
-                        color = Color(0xFF0A0E0D),
-                        radius = 8f,
-                        center = pt
-                    )
-                    drawCircle(
-                        color = ForestEmerald,
-                        radius = 5f,
-                        center = pt
-                    )
+                    val points = values.mapIndexed { idx, count ->
+                        val x = idx * stepX
+                        val ratio = count.toFloat() / maxVal.toFloat()
+                        val y = topPad + chartH * (1f - ratio)
+                        Offset(x, y)
+                    }
+
+                    if (points.size >= 2) {
+                        val strokePath = Path().apply {
+                            moveTo(points.first().x, points.first().y)
+                            for (i in 1 until points.size) {
+                                val prev = points[i - 1]
+                                val curr = points[i]
+                                val midX = (prev.x + curr.x) / 2f
+                                cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
+                            }
+                        }
+
+                        val fillPath = Path().apply {
+                            addPath(strokePath)
+                            lineTo(points.last().x, h)
+                            lineTo(points.first().x, h)
+                            close()
+                        }
+
+                        drawPath(
+                            path = fillPath,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(fillTop, AcousticTeal.copy(alpha = 0.08f), Color.Transparent),
+                                startY = topPad,
+                                endY = h
+                            )
+                        )
+
+                        // Luminous outer telemetry glow
+                        drawPath(
+                            path = strokePath,
+                            color = AcousticTeal.copy(alpha = 0.22f),
+                            style = Stroke(width = 11f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        )
+
+                        drawPath(
+                            path = strokePath,
+                            color = lineColor,
+                            style = Stroke(width = 4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        )
+                    }
+
+                    points.forEach { pt ->
+                        drawCircle(
+                            color = ForestEmerald.copy(alpha = 0.25f),
+                            radius = 12f,
+                            center = pt
+                        )
+                        drawCircle(
+                            color = Color(0xFF0A0F0E),
+                            radius = 7f,
+                            center = pt
+                        )
+                        drawCircle(
+                            color = ForestEmerald,
+                            radius = 4.5f,
+                            center = pt
+                        )
+                    }
                 }
             }
 
@@ -540,6 +573,9 @@ fun SustainabilityImpactPanel(
     metrics: SustainabilityMetrics,
     modifier: Modifier = Modifier
 ) {
+    val verificationSweep = (metrics.humanVerificationRatePercent.coerceIn(0, 100) / 100f) * 180f
+    val multimodalSweep = (metrics.multimodalCoveragePercent.coerceIn(0, 100) / 100f) * 180f
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -547,8 +583,18 @@ fun SustainabilityImpactPanel(
         border = BorderStroke(1.dp, ForestEmerald.copy(alpha = 0.35f))
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier
+                .drawBehind {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(ForestEmerald.copy(alpha = 0.14f), Color.Transparent),
+                            center = Offset(size.width * 0.12f, 0f),
+                            radius = size.width * 0.75f
+                        )
+                    )
+                }
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -562,7 +608,7 @@ fun SustainabilityImpactPanel(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Derived from actual reserve proximity, evidence density & human verification",
+                        text = "Reserve proximity, evidence density & human verification",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -576,6 +622,113 @@ fun SustainabilityImpactPanel(
                         style = MaterialTheme.typography.labelSmall,
                         color = ForestEmerald,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            // Semi-circular Verification & Proof Arc Gauge (Akila-inspired)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF0B1110))
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(126.dp)
+                        .height(72.dp),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    Canvas(modifier = Modifier.matchParentSize()) {
+                        val strokeW = 14f
+                        val arcSize = Size(size.width - strokeW, (size.width - strokeW))
+                        val topLeft = Offset(strokeW / 2f, size.height - arcSize.height / 2f)
+
+                        drawArc(
+                            color = CanopyOutline.copy(alpha = 0.45f),
+                            startAngle = 180f,
+                            sweepAngle = 180f,
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = arcSize,
+                            style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                        )
+                        drawArc(
+                            color = AcousticTeal.copy(alpha = 0.35f),
+                            startAngle = 180f,
+                            sweepAngle = multimodalSweep.coerceAtLeast(8f),
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = arcSize,
+                            style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                        )
+                        drawArc(
+                            color = ForestEmerald,
+                            startAngle = 180f,
+                            sweepAngle = verificationSweep.coerceAtLeast(8f),
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = arcSize,
+                            style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "${metrics.humanVerificationRatePercent}%",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = ForestEmerald
+                        )
+                        Text(
+                            text = "Verified",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(ForestEmerald)
+                        )
+                        Text(
+                            text = "Human Verified: ${metrics.humanVerificationRatePercent}%",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(AcousticTeal)
+                        )
+                        Text(
+                            text = "Multimodal Proof: ${metrics.multimodalCoveragePercent}%",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Text(
+                        text = "${metrics.reserveBufferReports} observations within 10 km of Sri Lankan protected reserves.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -697,9 +850,13 @@ fun CorridorWatchlistStrip(
             items(corridors.size) { index ->
                 val corridor = corridors[index]
                 val isSelected = selectedCorridor == corridor.name
+                val verifiedRatio = if (corridor.totalReports > 0) {
+                    ((corridor.totalReports - corridor.pendingReports).coerceAtLeast(0)).toFloat() / corridor.totalReports
+                } else 0f
+
                 Surface(
                     modifier = Modifier
-                        .width(204.dp)
+                        .width(218.dp)
                         .minimumInteractiveComponentSize()
                         .clip(RoundedCornerShape(12.dp))
                         .clickable {
@@ -713,14 +870,40 @@ fun CorridorWatchlistStrip(
                         if (isSelected) ForestEmerald else CanopyOutlineSubtle
                     )
                 ) {
-                    Column(
+                    Row(
                         modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Box(
+                            modifier = Modifier.size(34.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Canvas(modifier = Modifier.size(34.dp)) {
+                                drawArc(
+                                    color = AmberReview.copy(alpha = 0.35f),
+                                    startAngle = -90f,
+                                    sweepAngle = 360f,
+                                    useCenter = false,
+                                    style = Stroke(width = 5f, cap = StrokeCap.Round)
+                                )
+                                drawArc(
+                                    color = ForestEmerald,
+                                    startAngle = -90f,
+                                    sweepAngle = (verifiedRatio * 360f).coerceAtLeast(18f),
+                                    useCenter = false,
+                                    style = Stroke(width = 5f, cap = StrokeCap.Round)
+                                )
+                            }
+                            Text(
+                                text = "${corridor.totalReports}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Text(
                                 text = corridor.district.uppercase(),
@@ -728,30 +911,22 @@ fun CorridorWatchlistStrip(
                                 color = AcousticTeal
                             )
                             Text(
-                                text = "${corridor.totalReports} logs",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ForestEmerald
+                                text = corridor.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                        }
-                        Text(
-                            text = corridor.name,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = corridor.designation,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (corridor.pendingReports > 0) {
                             Text(
-                                text = "${corridor.pendingReports} awaiting human review",
+                                text = if (corridor.pendingReports > 0) {
+                                    "${corridor.pendingReports} awaiting review"
+                                } else {
+                                    "All verified"
+                                },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = AmberReview
+                                color = if (corridor.pendingReports > 0) AmberReview else ForestEmerald,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }

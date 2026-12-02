@@ -142,16 +142,26 @@ fun EvidenceCentreScreen(
             }
         }
 
-        // Real Runtime System Verification Card (zero fabricated checks)
+        // Real Runtime System Verification Matrix (zero fabricated checks)
         item(key = "system_diagnostics") {
             val dbId = remember(context) { context.getString(R.string.firestore_database_id) }
+            val liveObs = observations.filter { it.dataOrigin != DataOrigin.CONTROLLED_SAMPLE }
+            val livePhotoCount = liveRecords.count { it.hasPhotoPayload }
+            val liveAudioCount = liveRecords.count { it.hasAudioPayload }
+            val liveReviewedCount = liveObs.count {
+                it.reviewStatus == com.example.data.model.ReviewStatus.HUMAN_VERIFIED ||
+                    it.reviewStatus == com.example.data.model.ReviewStatus.NEEDS_MORE_EVIDENCE
+            }
             SystemVerificationPanel(
                 userId = currentUserId,
                 databaseId = dbId,
                 liveTotal = liveRecords.size,
                 liveSuccess = liveSuccessCount,
                 liveFailed = liveFailureCount,
-                livePatternCount = livePatternCount
+                livePhotoCount = livePhotoCount,
+                liveAudioCount = liveAudioCount,
+                livePatternCount = livePatternCount,
+                liveReviewedCount = liveReviewedCount
             )
         }
 
@@ -274,7 +284,10 @@ private fun SystemVerificationPanel(
     liveTotal: Int,
     liveSuccess: Int,
     liveFailed: Int,
-    livePatternCount: Int
+    livePhotoCount: Int,
+    liveAudioCount: Int,
+    livePatternCount: Int,
+    liveReviewedCount: Int
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -287,7 +300,7 @@ private fun SystemVerificationPanel(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Live Runtime & Guardrail Checks",
+                text = "Live Pipeline & Guardrail Checks",
                 style = MaterialTheme.typography.titleSmall,
                 color = AcousticTeal
             )
@@ -303,18 +316,33 @@ private fun SystemVerificationPanel(
             )
             VerificationCheckRow(
                 label = "Firestore Named Database",
-                value = databaseId.take(28) + "…",
+                value = databaseId.take(26) + "…",
                 ok = databaseId.isNotBlank()
             )
             VerificationCheckRow(
+                label = "Image Evidence Pipeline",
+                value = if (livePhotoCount > 0) "$livePhotoCount live image calls" else "Awaiting live photo submission",
+                ok = livePhotoCount > 0
+            )
+            VerificationCheckRow(
+                label = "Audio Evidence Pipeline",
+                value = if (liveAudioCount > 0) "$liveAudioCount live audio calls" else "Awaiting live audio submission",
+                ok = liveAudioCount > 0
+            )
+            VerificationCheckRow(
                 label = "Live Gemini API Calls",
-                value = "$liveTotal logged ($liveSuccess success · $liveFailed failed/incomplete)",
-                ok = liveTotal > 0
+                value = "$liveTotal logged ($liveSuccess success · $liveFailed failed)",
+                ok = liveSuccess > 0
             )
             VerificationCheckRow(
                 label = "Live Memory Clusters",
                 value = "$livePatternCount active clusters",
                 ok = livePatternCount > 0
+            )
+            VerificationCheckRow(
+                label = "Human Review Decisions",
+                value = if (liveReviewedCount > 0) "$liveReviewedCount live reports reviewed" else "Awaiting reviewer decision",
+                ok = liveReviewedCount > 0
             )
         }
     }

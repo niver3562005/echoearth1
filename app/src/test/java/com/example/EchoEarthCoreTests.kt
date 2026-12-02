@@ -155,6 +155,42 @@ class EchoEarthCoreTests {
         assertEquals(450L, parsed.latencyMs)
     }
 
+    @Test
+    fun `malformed gemini json throws JSONException so caller logs FAILED status`() {
+        val analyzer = GeminiEnvironmentalAnalyzer()
+        var threwJsonError = false
+        try {
+            analyzer.parseStructuredJson(
+                rawJson = "{truncated_invalid_json:",
+                reportId = "EVD-LIVE-ERR01",
+                observationId = "OBS-LIVE-ERR01",
+                requestIso = "2026-12-02T10:00:00Z",
+                responseIso = "2026-12-02T10:00:01Z",
+                latencyMs = 950L,
+                hasPhoto = true,
+                hasAudio = false
+            )
+        } catch (_: org.json.JSONException) {
+            threwJsonError = true
+        }
+        assertTrue(threwJsonError)
+    }
+
+    @Test
+    fun `missing location permission fallback infers Sri Lanka district or safe zone`() {
+        assertEquals("Ratnapura", com.example.core.media.inferSriLankaDistrict(6.4052, 80.4188))
+        assertEquals("Colombo", com.example.core.media.inferSriLankaDistrict(6.9271, 79.8612))
+        assertEquals("Sri Lanka Field Zone", com.example.core.media.inferSriLankaDistrict(9.6615, 80.0255))
+    }
+
+    @Test
+    fun `memory engine does not fabricate recurring pattern for a single isolated report`() {
+        val now = 1_796_000_000_000L
+        val single = mockObs("OBS-SOLO", 6.4021, 80.4182, ObservationCategory.UNUSUAL_ENVIRONMENTAL_NOISE, now)
+        val patterns = EnvironmentalMemoryEngine.detectLivePatterns(listOf(single))
+        assertTrue(patterns.isEmpty())
+    }
+
     private fun mockObs(
         id: String,
         lat: Double,

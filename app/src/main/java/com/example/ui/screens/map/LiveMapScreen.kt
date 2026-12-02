@@ -533,6 +533,33 @@ private fun SriLankaInteractiveClusterMap(
                 }
             }
 
+            if (recurringIds.isNotEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    color = AcousticTeal.copy(alpha = 0.10f),
+                    border = BorderStroke(1.dp, AcousticTeal.copy(alpha = 0.35f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(AcousticTeal)
+                        )
+                        Text(
+                            text = "${recurringIds.size} recurring-pattern pins active · Tap teal concentric rings for Memory links",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AcousticTeal
+                        )
+                    }
+                }
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -677,8 +704,14 @@ private fun SriLankaInteractiveClusterMap(
                         val pos = cluster.center
                         if (cluster.hasRecurringLink) {
                             drawCircle(
-                                color = AcousticTeal.copy(alpha = 0.7f),
-                                radius = if (cluster.items.size > 1) 26f else 22f,
+                                color = AcousticTeal.copy(alpha = 0.35f),
+                                radius = if (cluster.items.size > 1) 34f else 30f,
+                                center = pos,
+                                style = Stroke(width = 1.5f, pathEffect = dashEffect)
+                            )
+                            drawCircle(
+                                color = AcousticTeal.copy(alpha = 0.78f),
+                                radius = if (cluster.items.size > 1) 25f else 21f,
                                 center = pos,
                                 style = Stroke(width = 2.5f)
                             )
