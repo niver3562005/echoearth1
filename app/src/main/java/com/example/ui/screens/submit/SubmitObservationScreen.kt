@@ -142,7 +142,7 @@ fun SubmitObservationScreen(
                 val level = recorder.currentNormalizedAmplitude()
                 micAmplitudes = micAmplitudes.drop(1) + level
                 if (tick % 8 == 0) {
-                    viewModel.setRecordingState(true, tick / 8)
+                    viewModel.setRecordingState(true, tick / 8, (level * 100f).toInt())
                 }
             }
             micAmplitudes = List(24) { 0.08f }
@@ -306,7 +306,7 @@ fun SubmitObservationScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Observation Language (Sinhala · Tamil · English · Singlish · Tanglish)",
+                        text = "Observation Language (English · සිංහල · தமிழ்)",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -765,12 +765,31 @@ fun SubmitObservationScreen(
                                     color = MaterialTheme.colorScheme.surfaceContainerHigh
                                 ) {
                                     Text(
-                                        text = "Confidence ${res.confidencePercent}% · ${res.evidenceRecord.latencyMs}ms",
+                                        text = "Model ${obs.confidencePercent}% · Quality ${obs.intelligence.evidenceQualityScore}% · ${res.evidenceRecord.latencyMs}ms",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = AcousticTeal,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                ) {
+                                    Text(
+                                        text = obs.intelligence.multimodalConsistencyStatus.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = ForestEmerald,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+
+                            if (obs.intelligence.nearestReserveName.isNotBlank()) {
+                                Text(
+                                    text = "Geospatial Context: ${obs.intelligence.nearestReserveName} (~${obs.intelligence.nearestReserveDistanceKm ?: 0.0} km)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = ForestEmerald
+                                )
                             }
 
                             Text(
@@ -778,8 +797,17 @@ fun SubmitObservationScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
+
+                            if (obs.intelligence.multimodalConflicts.isNotEmpty()) {
+                                Text(
+                                    text = "Modality Conflicts: ${obs.intelligence.multimodalConflicts.joinToString("; ")}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SignalCoral
+                                )
+                            }
+
                             Text(
-                                text = "Limitations: ${res.limitations}",
+                                text = "Limitations: ${obs.limitations}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AmberReview
                             )

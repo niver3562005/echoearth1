@@ -251,6 +251,9 @@ fun DashboardScreen(
             onDismiss = viewModel::closeObservation,
             onUpdateReviewStatus = { id, status, note ->
                 viewModel.updateReviewStatus(id, status, note)
+            },
+            onLogCorrection = { _, correctedCat, newStatus, note ->
+                viewModel.logReviewCorrection(selected, correctedCat, newStatus, note)
             }
         )
     }

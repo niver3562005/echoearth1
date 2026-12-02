@@ -2,7 +2,7 @@
 
 > **"Listen to the environment. Understand its changes. Protect what matters."**
 
-**EchoEarth** is a cross-platform, AI-powered environmental intelligence suite built for Sri Lanka. It runs natively on **Android** (phones, foldables, tablets, and ChromeOS), across **Windows, macOS, Linux, iOS, and iPadOS** via a **React + TypeScript + Leaflet Progressive Web App (PWA)**, and on any server or external GIS integration via a **Python FastAPI + Docker REST API**. Communities and conservation volunteers can submit field observations using photographs, audio recordings, multilingual text (English, Sinhala, Tamil, Singlish, and Tanglish), and GPS coordinates—analyzed by Google Gemini into structured reports under strict Responsible AI guardrails and mandatory human verification.
+**EchoEarth** is a cross-platform, AI-powered environmental intelligence suite built for Sri Lanka. It runs natively on **Android** (phones, foldables, tablets, and ChromeOS), across **Windows, macOS, Linux, iOS, and iPadOS** via a **React + TypeScript + Leaflet Progressive Web App (PWA)**, and on any server or external GIS integration via a **Python FastAPI + Docker REST API**. Communities and conservation volunteers can submit field observations using photographs, audio recordings, multilingual text (English, Sinhala, and Tamil), and GPS coordinates—analyzed by Google Gemini into structured reports under strict Responsible AI guardrails and mandatory human verification.
 
 ---
 
@@ -42,7 +42,7 @@
 ### 2. Multimodal Observation Submission
 - **Photo Evidence:** Zero-permission photo selection via Android Photo Picker (`PickVisualMedia`), downscaled and encoded cleanly for multimodal Gemini analysis and thumbnail storage.
 - **Live Audio Recording & File Upload:** Capture ambient sound (`.m4a` AAC) with a real-time **24-bar hardware microphone waveform visualizer** or upload existing audio files (up to 18 MB).
-- **Multilingual & Code-Mixed Support:** Supports **English (EN)**, **Sinhala (SI)**, **Tamil (TA)**, **Singlish**, and **Tanglish** field descriptions, plus 5 quick Sri Lanka corridor field scenarios for end-to-end validation.
+- **Trilingual Support:** Supports **English (EN)**, **Sinhala (SI)**, and **Tamil (TA)** field descriptions, plus 5 quick Sri Lanka corridor field scenarios for end-to-end validation.
 - **GPS Location & Manual Fallback:** Captures device GPS via Google Play Services Fused Location Provider with graceful manual Sri Lanka corridor selection when GPS or permissions are unavailable.
 - **Resilient Manual Fallback:** If Gemini analysis fails or times out, users can still preserve their field evidence as a `MANUAL_FALLBACK` record pending human review.
 

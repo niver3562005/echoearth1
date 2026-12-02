@@ -2,13 +2,13 @@
   "entities": {
     "Observation": {
       "title": "EnvironmentalObservation",
-      "description": "Community-submitted environmental observation with Responsible AI analysis and human review status.",
+      "description": "Community-submitted environmental observation with Responsible AI multimodal fusion analysis and human review status.",
       "type": "object",
       "properties": {
         "userId": { "type": "string", "description": "Authenticated Google user UID." },
         "title": { "type": "string", "description": "Short summary title of the observation." },
         "description": { "type": "string", "description": "Field description in EN, SI, or TA." },
-        "languageCode": { "type": "string", "enum": ["EN", "SI", "TA", "EN / SI", "EN / TA"] },
+        "languageCode": { "type": "string", "enum": ["EN", "SI", "TA"] },
         "category": {
           "type": "string",
           "enum": [
@@ -19,7 +19,16 @@
             "other_environmental_observation"
           ]
         },
-        "confidencePercent": { "type": "integer", "description": "AI confidence score 0-100." },
+        "confidencePercent": { "type": "integer", "description": "Calibrated classification confidence score 0-100." },
+        "evidenceQualityScore": { "type": "integer", "description": "Independent evidence quality score 0-100." },
+        "evidenceQualityRating": { "type": "string", "enum": ["HIGH", "MODERATE", "LOW", "INSUFFICIENT"] },
+        "multimodalConsistencyStatus": { "type": "string", "enum": ["SUPPORTED", "PARTIALLY_SUPPORTED", "CONTRADICTORY", "SINGLE_MODALITY"] },
+        "multimodalConflicts": { "type": "array", "description": "Contradictions detected across photo, audio, and text." },
+        "imageFindings": { "type": "array", "description": "Extracted visual evidence items." },
+        "audioFindings": { "type": "array", "description": "Extracted acoustic evidence items." },
+        "textFindings": { "type": "array", "description": "Extracted field text evidence items." },
+        "hotspotRiskLevel": { "type": "string", "enum": ["BASELINE", "ELEVATED", "HIGH_REVIEW_PRIORITY"] },
+        "schemaVersion": { "type": "string", "description": "Versioned EchoEarth intelligence schema identifier." },
         "evidenceModalities": { "type": "array", "description": "Modalities attached (PHOTO, AUDIO, TEXT, GPS)." },
         "evidenceSummary": { "type": "string", "description": "Concise explanation of visual/audio/text evidence." },
         "potentialConcern": { "type": "string", "description": "Potential environmental concern phrased without definitive accusations." },
@@ -28,20 +37,20 @@
         "latitude": { "type": "number", "description": "WGS84 latitude." },
         "longitude": { "type": "number", "description": "WGS84 longitude." },
         "siteName": { "type": "string", "description": "Site or corridor label." },
-        "district": { "type": "string", "description": "Sri Lanka district." },
+        "district": { "type": "string", "description": "Sri Lanka district name." },
         "reviewStatus": {
           "type": "string",
           "enum": ["PENDING_HUMAN_REVIEW", "IN_REVIEW", "HUMAN_VERIFIED", "NEEDS_MORE_EVIDENCE"]
         },
         "dataOrigin": { "type": "string", "enum": ["LIVE_GEMINI", "MANUAL_FALLBACK"] },
-        "requiresHumanReview": { "type": "boolean" },
+        "requiresHumanReview": { "type": "boolean", "description": "Always true; human review required." },
         "hasPhoto": { "type": "boolean" },
         "hasAudio": { "type": "boolean" },
         "audioDurationSec": { "type": "integer" },
         "photoThumbnailBase64": { "type": "string" },
         "reviewerNote": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create." },
-        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
         "userId",
@@ -70,18 +79,21 @@
     },
     "EvidenceLog": {
       "title": "GeminiAnalysisRecord",
-      "description": "Immutable audit log of live Gemini AI Logic requests, model IDs, timestamps, and structured outputs.",
+      "description": "Immutable audit log for every Gemini API invocation.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
         "observationId": { "type": "string" },
         "modelIdentifier": { "type": "string" },
+        "schemaVersion": { "type": "string" },
         "requestTimestampIso": { "type": "string" },
         "responseTimestampIso": { "type": "string" },
         "latencyMs": { "type": "integer" },
         "processingStatus": { "type": "string", "enum": ["SUCCESS", "FAILED", "INCOMPLETE"] },
         "structuredCategory": { "type": "string" },
         "confidencePercent": { "type": "integer" },
+        "evidenceQualityScore": { "type": "integer" },
+        "multimodalStatus": { "type": "string" },
         "rawJsonResponse": { "type": "string" },
         "rationale": { "type": "string" },
         "limitations": { "type": "string" },
@@ -112,7 +124,7 @@
     },
     "MemoryPattern": {
       "title": "RecurringPattern",
-      "description": "Environmental Memory Engine spatial-temporal correlation across submitted observations.",
+      "description": "Geospatial and temporal recurring environmental pattern detected by Environmental Memory Engine.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
@@ -142,20 +154,54 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "ReviewCorrection": {
+      "title": "ReviewCorrectionRecord",
+      "description": "Append-only human review decision and Active Learning label record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "observationId": { "type": "string" },
+        "originalCategory": { "type": "string" },
+        "correctedCategory": { "type": "string" },
+        "reviewStatus": { "type": "string" },
+        "reviewerNote": { "type": "string" },
+        "evidenceQualityScore": { "type": "integer" },
+        "eligibleForActiveLearning": { "type": "boolean" },
+        "modelIdentifier": { "type": "string" },
+        "schemaVersion": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "observationId",
+        "originalCategory",
+        "correctedCategory",
+        "reviewStatus",
+        "evidenceQualityScore",
+        "eligibleForActiveLearning",
+        "modelIdentifier",
+        "schemaVersion",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
     "/users/{userId}/observations/{observationId}": {
       "schema": { "$ref": "#/entities/Observation" },
-      "description": "User-scoped environmental observations stored with Responsible AI metadata."
+      "description": "User-owned environmental observations."
     },
     "/users/{userId}/evidenceLogs/{reportId}": {
       "schema": { "$ref": "#/entities/EvidenceLog" },
-      "description": "Immutable live Gemini AI Logic verification logs per user."
+      "description": "Immutable AI analysis audit logs."
     },
     "/users/{userId}/memoryPatterns/{patternId}": {
       "schema": { "$ref": "#/entities/MemoryPattern" },
-      "description": "Environmental Memory Engine recurring pattern records per user."
+      "description": "Detected recurring patterns across live observations."
+    },
+    "/users/{userId}/reviewCorrections/{correctionId}": {
+      "schema": { "$ref": "#/entities/ReviewCorrection" },
+      "description": "Append-only human review decisions and verified Active Learning labels."
     }
   }
 }

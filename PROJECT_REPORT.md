@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-**EchoEarth** is a cross-platform environmental intelligence suite designed to help Sri Lankan communities, citizen stewards, and conservation volunteers document, analyze, and correlate field observations across mobile, desktop, and web environments. Field submissions—photographs, environmental audio clips, GPS coordinates, and descriptions in **Sinhala, Tamil, English, Singlish, or Tanglish**—are analyzed by Google Gemini into structured, non-accusatory environmental reports under a shared schema and Responsible AI guardrail layer.
+**EchoEarth** is a cross-platform environmental intelligence suite designed to help Sri Lankan communities, citizen stewards, and conservation volunteers document, analyze, and correlate field observations across mobile, desktop, and web environments. Field submissions—photographs, environmental audio clips, GPS coordinates, and descriptions in **English, Sinhala, or Tamil**—are analyzed by Google Gemini into structured, non-accusatory environmental reports under a shared schema and Responsible AI guardrail layer.
 
 Rather than treating submissions as isolated tickets, EchoEarth introduces an **Environmental Memory Engine** that correlates observations across space (`<= 5.0 km`) and time (`<= 14 days`) to surface recurring corridor patterns and generate shareable trilingual (English, Sinhala, Tamil) conservation advisories—while requiring human review before any report is marked verified.
 
@@ -21,7 +21,7 @@ Conservation ecosystems across Sri Lanka—from the Sinharaja rainforest and Knu
 
 Key challenges addressed by EchoEarth:
 1. **Fragmented Citizen Reporting:** Ad-hoc photos or messages lack structured categorization, geospatial context, and consistent triage metadata.
-2. **Linguistic Diversity:** Field observers communicate in Sinhala, Tamil, English, and romanized Singlish/Tanglish.
+2. **Linguistic Diversity:** Field observers communicate across **English, Sinhala, and Tamil**.
 3. **Loss of Historical Context:** Isolated reports rarely highlight repeated disturbances occurring across consecutive days within the same 5 km buffer corridor.
 4. **AI Accountability Risk:** Naive AI classifiers risk making false accusations (e.g., claiming "illegal logging") or fabricating wildlife species identifications without human oversight.
 

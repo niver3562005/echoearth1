@@ -343,7 +343,13 @@ export default function App() {
           >
             <h2 className="text-lg font-semibold">Submit Field Observation (Desktop / Browser / Mobile)</h2>
             <div className="flex flex-wrap gap-2">
-              {(["EN", "SI", "TA", "EN / SI", "EN / TA"] as const).map((lang) => (
+              {(
+                [
+                  ["EN", "EN · English"],
+                  ["SI", "SI · සිංහල"],
+                  ["TA", "TA · தமிழ்"]
+                ] as const
+              ).map(([lang, label]) => (
                 <button
                   type="button"
                   key={lang}
@@ -352,7 +358,7 @@ export default function App() {
                     languageCode === lang ? "bg-emeraldAccent text-obsidian" : "bg-[#17211F] text-slate-300"
                   }`}
                 >
-                  {lang}
+                  {label}
                 </button>
               ))}
             </div>
@@ -361,7 +367,7 @@ export default function App() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
-              placeholder="Describe machinery sounds, bird sightings, canopy clearing, or water changes in English, Sinhala, Tamil, Singlish, or Tanglish..."
+              placeholder="Describe machinery sounds, bird sightings, canopy clearing, or water changes in English, Sinhala, or Tamil..."
               className="w-full rounded-xl border border-emerald-500/20 bg-[#090D0C] p-3 text-sm text-slate-100 outline-none focus:border-tealAccent"
             />
 

@@ -67,6 +67,15 @@ data class FirestoreObservationDto(
     val audioDurationSec: Long? = null,
     val photoThumbnailBase64: String? = null,
     val reviewerNote: String? = null,
+    val evidenceQualityScore: Long? = null,
+    val evidenceQualityRating: String? = null,
+    val multimodalConsistencyStatus: String? = null,
+    val multimodalConflicts: List<String> = emptyList(),
+    val imageFindings: List<String> = emptyList(),
+    val audioFindings: List<String> = emptyList(),
+    val textFindings: List<String> = emptyList(),
+    val hotspotRiskLevel: String? = null,
+    val schemaVersion: String? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
@@ -78,12 +87,15 @@ data class FirestoreEvidenceLogDto(
     val userId: String = "",
     val observationId: String = "",
     val modelIdentifier: String = "",
+    val schemaVersion: String = "echoearth-v2.0",
     val requestTimestampIso: String = "",
     val responseTimestampIso: String = "",
     val latencyMs: Long = 0L,
     val processingStatus: String = ProcessingStatus.SUCCESS.name,
     val structuredCategory: String = ObservationCategory.OTHER_ENVIRONMENTAL_OBSERVATION.wireKey,
     val confidencePercent: Long = 0L,
+    val evidenceQualityScore: Long? = null,
+    val multimodalStatus: String? = null,
     val rawJsonResponse: String = "",
     val rationale: String = "",
     val limitations: String = "",
@@ -110,6 +122,23 @@ data class FirestoreMemoryPatternDto(
     val dataOrigin: String = DataOrigin.LIVE_GEMINI.name,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class FirestoreReviewCorrectionDto(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val observationId: String = "",
+    val originalCategory: String = ObservationCategory.OTHER_ENVIRONMENTAL_OBSERVATION.wireKey,
+    val correctedCategory: String = ObservationCategory.OTHER_ENVIRONMENTAL_OBSERVATION.wireKey,
+    val reviewStatus: String = ReviewStatus.IN_REVIEW.name,
+    val reviewerNote: String? = null,
+    val evidenceQualityScore: Long = 0L,
+    val eligibleForActiveLearning: Boolean = false,
+    val modelIdentifier: String = "gemini-3.8-flash",
+    val schemaVersion: String = "echoearth-v2.0",
+    @ServerTimestamp val createdAt: Timestamp? = null
 )
 
 class FirestoreObservationRepository(
@@ -281,6 +310,15 @@ class FirestoreObservationRepository(
                 "hasAudio" to (observation.audioDurationSec != null),
                 "audioDurationSec" to observation.audioDurationSec?.coerceIn(0, 600),
                 "photoThumbnailBase64" to observation.photoThumbnailBase64?.take(340000),
+                "evidenceQualityScore" to observation.intelligence.evidenceQualityScore.coerceIn(0, 100),
+                "evidenceQualityRating" to observation.intelligence.evidenceQualityRating.name,
+                "multimodalConsistencyStatus" to observation.intelligence.multimodalConsistencyStatus.name,
+                "multimodalConflicts" to observation.intelligence.multimodalConflicts.take(10),
+                "imageFindings" to observation.intelligence.imageFindings.take(10),
+                "audioFindings" to observation.intelligence.audioFindings.take(10),
+                "textFindings" to observation.intelligence.textFindings.take(10),
+                "hotspotRiskLevel" to observation.intelligence.hotspotRiskLevel.name,
+                "schemaVersion" to observation.intelligence.schemaVersion.take(40),
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             ).filterValues { it != null } as Map<String, Any>
@@ -345,6 +383,9 @@ class FirestoreObservationRepository(
                 "hasAudioPayload" to evidenceLog.hasAudioPayload,
                 "errorMessage" to evidenceLog.errorMessage?.take(950),
                 "dataOrigin" to "LIVE_GEMINI",
+                "schemaVersion" to evidenceLog.schemaVersion.take(40),
+                "evidenceQualityScore" to evidenceLog.evidenceQualityScore.coerceIn(0, 100),
+                "multimodalStatus" to evidenceLog.multimodalStatus.take(40),
                 "createdAt" to FieldValue.serverTimestamp()
             ).filterValues { it != null } as Map<String, Any>
 
@@ -391,6 +432,81 @@ class FirestoreObservationRepository(
             handleFirestoreError(e, OperationType.UPDATE, docPath)
             Result.failure(e)
         }
+    }
+
+    /**
+     * Append-only audit & Active Learning correction record.
+     * Enforces Responsible AI invariant: records are ONLY marked eligibleForActiveLearning
+     * when a human reviewer has marked the observation HUMAN_VERIFIED.
+     */
+    suspend fun saveReviewCorrection(
+        userId: String,
+        observation: EnvironmentalObservation,
+        correctedCategory: ObservationCategory,
+        newStatus: ReviewStatus,
+        reviewerNote: String?
+    ): Result<Unit> {
+        val correctionId = "COR-${observation.id.take(64)}-${System.currentTimeMillis()}"
+        val path = "users/$userId/reviewCorrections/$correctionId"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId) { "Signed-in user changed." }
+            val ref = db.collection("users").document(uid)
+                .collection("reviewCorrections").document(correctionId)
+            val eligible = newStatus == ReviewStatus.HUMAN_VERIFIED
+
+            val payload = mapOf(
+                "userId" to uid,
+                "observationId" to observation.id.take(128),
+                "originalCategory" to observation.category.wireKey,
+                "correctedCategory" to correctedCategory.wireKey,
+                "reviewStatus" to newStatus.name,
+                "reviewerNote" to reviewerNote?.trim()?.takeIf { it.isNotEmpty() }?.take(500),
+                "evidenceQualityScore" to observation.intelligence.evidenceQualityScore.coerceIn(0, 100),
+                "eligibleForActiveLearning" to eligible,
+                "modelIdentifier" to "gemini-3.8-flash",
+                "schemaVersion" to observation.intelligence.schemaVersion.ifBlank { "echoearth-v2.0" }.take(40),
+                "createdAt" to FieldValue.serverTimestamp()
+            ).filterValues { it != null } as Map<String, Any>
+
+            ref.set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeReviewCorrections(userId: String): Flow<List<com.example.data.model.ReviewCorrectionRecord>> = flow {
+        if (userId.isBlank()) {
+            emit(emptyList())
+            return@flow
+        }
+        val path = "users/$userId/reviewCorrections"
+        emitAll(
+            db.collection("users").document(userId).collection("reviewCorrections")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        FirestoreReviewCorrectionDto::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).map { it.toDomain() }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == userId) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
     }
 
     private suspend fun upsertMemoryPatterns(uid: String, patterns: List<RecurringPattern>) {
@@ -444,7 +560,7 @@ class FirestoreObservationRepository(
     }
 
     private fun String.coerceLanguageCode(): String =
-        if (this in setOf("EN", "SI", "TA", "EN / SI", "EN / TA")) this else "EN"
+        if (this in setOf("EN", "SI", "TA")) this else "EN"
 }
 
 private fun FirestoreObservationDto.toDomain(): EnvironmentalObservation {
@@ -461,6 +577,23 @@ private fun FirestoreObservationDto.toDomain(): EnvironmentalObservation {
     val ageDays = ((System.currentTimeMillis() - epochMs) / 86_400_000L).toInt().coerceIn(0, 6)
     val dayBucket = (6 - ageDays).coerceIn(0, 6)
     val timeLabel = SimpleDateFormat("MMM d · HH:mm", Locale.US).format(Date(epochMs))
+
+    val reserveInfo = com.example.data.conservation.SriLankaConservationRegistry.nearestReserve(
+        GeoCoordinate(latitude, longitude, siteName, district)
+    )
+    val qualityRating = com.example.data.model.EvidenceQualityRating.entries
+        .firstOrNull { it.name == evidenceQualityRating }
+        ?: com.example.data.model.EvidenceQualityRating.MODERATE
+    val consistency = com.example.data.model.MultimodalConsistencyStatus.entries
+        .firstOrNull { it.name == multimodalConsistencyStatus }
+        ?: if (hasPhoto && hasAudio) {
+            com.example.data.model.MultimodalConsistencyStatus.PARTIALLY_SUPPORTED
+        } else {
+            com.example.data.model.MultimodalConsistencyStatus.SINGLE_MODALITY
+        }
+    val risk = com.example.data.model.HotspotRiskLevel.entries
+        .firstOrNull { it.name == hotspotRiskLevel }
+        ?: com.example.data.model.HotspotRiskLevel.BASELINE
 
     return EnvironmentalObservation(
         id = id,
@@ -487,7 +620,20 @@ private fun FirestoreObservationDto.toDomain(): EnvironmentalObservation {
         dataOrigin = parsedOrigin,
         photoThumbnailBase64 = photoThumbnailBase64,
         audioDurationSec = audioDurationSec?.toInt(),
-        reviewerNote = reviewerNote
+        reviewerNote = reviewerNote,
+        intelligence = com.example.data.model.IntelligenceBreakdown(
+            schemaVersion = schemaVersion ?: "echoearth-v2.0",
+            evidenceQualityScore = (evidenceQualityScore ?: confidencePercent).toInt().coerceIn(0, 100),
+            evidenceQualityRating = qualityRating,
+            multimodalConsistencyStatus = consistency,
+            multimodalConflicts = multimodalConflicts,
+            imageFindings = imageFindings,
+            audioFindings = audioFindings,
+            textFindings = textFindings,
+            hotspotRiskLevel = risk,
+            nearestReserveName = reserveInfo.zone.name,
+            nearestReserveDistanceKm = reserveInfo.distanceKm
+        )
     )
 }
 
@@ -501,6 +647,7 @@ private fun FirestoreEvidenceLogDto.toDomain(): GeminiAnalysisRecord {
         reportId = reportId,
         observationId = observationId,
         modelIdentifier = modelIdentifier,
+        schemaVersion = schemaVersion.ifBlank { "echoearth-v2.0" },
         requestTimestampIso = requestTimestampIso,
         responseTimestampIso = responseTimestampIso,
         processedAtLabel = responseTimestampIso.ifBlank { "Live" },
@@ -508,6 +655,8 @@ private fun FirestoreEvidenceLogDto.toDomain(): GeminiAnalysisRecord {
         status = parsedStatus,
         structuredCategory = parsedCategory,
         confidencePercent = confidencePercent.toInt().coerceIn(0, 100),
+        evidenceQualityScore = (evidenceQualityScore ?: confidencePercent).toInt().coerceIn(0, 100),
+        multimodalStatus = multimodalStatus ?: "single_modality",
         rawJsonResponse = rawJsonResponse,
         rationale = rationale,
         limitations = limitations,
@@ -515,6 +664,32 @@ private fun FirestoreEvidenceLogDto.toDomain(): GeminiAnalysisRecord {
         hasAudioPayload = hasAudioPayload,
         errorMessage = errorMessage,
         dataOrigin = DataOrigin.LIVE_GEMINI
+    )
+}
+
+private fun FirestoreReviewCorrectionDto.toDomain(): com.example.data.model.ReviewCorrectionRecord {
+    val orig = ObservationCategory.entries.firstOrNull { it.wireKey == originalCategory }
+        ?: ObservationCategory.OTHER_ENVIRONMENTAL_OBSERVATION
+    val corr = ObservationCategory.entries.firstOrNull { it.wireKey == correctedCategory }
+        ?: ObservationCategory.OTHER_ENVIRONMENTAL_OBSERVATION
+    val status = ReviewStatus.entries.firstOrNull { it.name == reviewStatus }
+        ?: ReviewStatus.IN_REVIEW
+    val ts = createdAt?.toDate()?.let {
+        SimpleDateFormat("MMM d · HH:mm", Locale.US).format(it)
+    } ?: "Just now"
+
+    return com.example.data.model.ReviewCorrectionRecord(
+        id = id,
+        observationId = observationId,
+        originalCategory = orig,
+        correctedCategory = corr,
+        reviewStatus = status,
+        reviewerNote = reviewerNote ?: "",
+        evidenceQualityScore = evidenceQualityScore.toInt().coerceIn(0, 100),
+        eligibleForActiveLearning = eligibleForActiveLearning,
+        modelIdentifier = modelIdentifier,
+        schemaVersion = schemaVersion,
+        recordedAtIso = ts
     )
 }
 

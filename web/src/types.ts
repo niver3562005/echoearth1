@@ -17,7 +17,7 @@ export interface ObservationRecord {
   id: string;
   title: string;
   description: string;
-  languageCode: "EN" | "SI" | "TA" | "EN / SI" | "EN / TA";
+  languageCode: "EN" | "SI" | "TA";
   category: ObservationCategory;
   confidencePercent: number;
   evidenceSummary: string;

@@ -10,6 +10,9 @@ import com.example.data.ai.AnalysisFailureException
 import com.example.data.ai.GeminiEnvironmentalAnalyzer
 import com.example.data.ai.GeminiObservationInput
 import com.example.data.ai.GeminiStructuredResult
+import com.example.data.conservation.SriLankaConservationRegistry
+import com.example.data.intelligence.EvidenceFusionValidator
+import com.example.data.intelligence.EvidenceProcessingService
 import com.example.data.model.DataOrigin
 import com.example.data.model.EnvironmentalObservation
 import com.example.data.model.EvidenceModality
@@ -17,6 +20,7 @@ import com.example.data.model.GeoCoordinate
 import com.example.data.model.ObservationCategory
 import com.example.data.model.ReviewStatus
 import com.example.data.repository.FirestoreObservationRepository
+import com.example.data.repository.SampleObservationRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +52,7 @@ data class SubmitUiState(
     val audioClip: AudioClipPayload? = null,
     val isRecordingAudio: Boolean = false,
     val recordingSeconds: Int = 0,
+    val amplitudeHistory: List<Int> = emptyList(),
     val analysisState: SubmitAnalysisState = SubmitAnalysisState.Idle
 )
 
@@ -129,8 +134,19 @@ class SubmitObservationViewModel(
         _uiState.update { it.copy(audioClip = clip) }
     }
 
-    fun setRecordingState(recording: Boolean, seconds: Int = 0) {
-        _uiState.update { it.copy(isRecordingAudio = recording, recordingSeconds = seconds) }
+    fun setRecordingState(recording: Boolean, seconds: Int = 0, amplitudeSample: Int? = null) {
+        _uiState.update { state ->
+            val nextHistory = when {
+                recording && amplitudeSample != null -> (state.amplitudeHistory + amplitudeSample).takeLast(24)
+                recording -> state.amplitudeHistory
+                else -> state.amplitudeHistory
+            }
+            state.copy(
+                isRecordingAudio = recording,
+                recordingSeconds = seconds,
+                amplitudeHistory = nextHistory
+            )
+        }
     }
 
     fun applyPreset(preset: FieldScenarioPreset) {
@@ -172,6 +188,18 @@ class SubmitObservationViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(analysisState = SubmitAnalysisState.Analyzing) }
 
+            // Stage 1: Deterministic Photo Exposure/Sharpness, GPS, and Audio Envelope Check
+            val stage1 = EvidenceProcessingService.processEvidence(
+                photoBitmap = current.photoBitmap,
+                audioBytes = current.audioClip?.bytes,
+                audioMimeType = current.audioClip?.mimeType,
+                audioDurationSec = current.audioClip?.durationSec,
+                amplitudeHistory = current.amplitudeHistory,
+                location = current.selectedLocation,
+                description = effectiveDescription
+            )
+
+            // Stage 2: Gemini 3.8 Multimodal Extraction
             val analysisResult = analyzer.analyze(
                 GeminiObservationInput(
                     observationId = obsId,
@@ -186,6 +214,19 @@ class SubmitObservationViewModel(
             )
 
             analysisResult.onSuccess { structured ->
+                // Stage 3A & 3B: Sri Lanka Conservation Context + Historical Corridor Risk
+                val conservationContext = SriLankaConservationRegistry.retrieveConservationContext(
+                    current.selectedLocation
+                )
+                val existingHistory = SampleObservationRepository.observations.value
+                // Stage 4: Multimodal Evidence Fusion & Responsible AI Guardrail Validation
+                val fused = EvidenceFusionValidator.fuse(
+                    stage1 = stage1,
+                    gemini = structured,
+                    conservationContext = conservationContext,
+                    historicalObservations = existingHistory
+                )
+
                 val modalities = buildList {
                     if (current.photoBitmap != null) add(EvidenceModality.PHOTO)
                     if (current.audioClip != null) add(EvidenceModality.AUDIO)
@@ -196,16 +237,20 @@ class SubmitObservationViewModel(
 
                 val observation = EnvironmentalObservation(
                     id = obsId,
-                    title = structured.title,
+                    title = EvidenceFusionValidator.sanitizeNonAccusatory(structured.title),
                     description = effectiveDescription,
                     languageCode = current.languageCode,
                     category = structured.category,
-                    confidencePercent = structured.confidencePercent,
+                    confidencePercent = fused.calibratedConfidencePercent,
                     evidenceModalities = modalities,
-                    evidenceSummary = "${structured.summary} ${structured.evidenceDescription}".trim(),
-                    potentialConcern = structured.potentialEnvironmentalConcern,
-                    limitations = structured.limitations,
-                    suggestedNextStep = structured.suggestedNextStep,
+                    evidenceSummary = EvidenceFusionValidator.sanitizeNonAccusatory(
+                        "${structured.summary} ${structured.evidenceDescription}".trim()
+                    ),
+                    potentialConcern = EvidenceFusionValidator.sanitizeNonAccusatory(
+                        structured.potentialEnvironmentalConcern
+                    ),
+                    limitations = fused.fusedLimitations,
+                    suggestedNextStep = fused.fusedNextStep,
                     location = current.selectedLocation,
                     observedAtLabel = "Just now",
                     dayBucketIndex = 6,
@@ -213,7 +258,8 @@ class SubmitObservationViewModel(
                     reviewStatus = ReviewStatus.PENDING_HUMAN_REVIEW,
                     dataOrigin = DataOrigin.LIVE_GEMINI,
                     photoThumbnailBase64 = thumbBase64,
-                    audioDurationSec = current.audioClip?.durationSec
+                    audioDurationSec = current.audioClip?.durationSec,
+                    intelligence = fused.breakdown
                 )
 
                 val saveResult = firestoreRepository.saveObservationAndEvidence(

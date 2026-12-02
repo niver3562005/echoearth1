@@ -102,11 +102,15 @@ async def analyze_observation(
 
     zone, dist_km = nearest_reserve(latitude, longitude)
 
+    normalized_lang = language_code.strip().upper()
+    if normalized_lang not in {"EN", "SI", "TA"}:
+        normalized_lang = "EN"
+
     try:
         structured, evidence_log = analyze_observation_with_gemini(
             observation_id=obs_id,
             description=description,
-            language_code=language_code,
+            language_code=normalized_lang,
             location=coord,
             image_bytes=img_bytes,
             image_mime_type=img_mime,

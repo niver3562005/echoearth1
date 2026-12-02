@@ -61,9 +61,14 @@ import coil.compose.AsyncImage
 import com.example.core.media.decodeBase64Bitmap
 import com.example.core.media.openLocationInMaps
 import com.example.core.media.shareConservationBrief
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.FilterChip
 import com.example.data.conservation.SriLankaConservationRegistry
 import com.example.data.model.EnvironmentalObservation
 import com.example.data.model.EvidenceModality
+import com.example.data.model.MultimodalConsistencyStatus
+import com.example.data.model.ObservationCategory
 import com.example.data.model.ReviewStatus
 import com.example.ui.theme.AcousticTeal
 import com.example.ui.theme.AmberReview
@@ -249,7 +254,8 @@ fun ObservationCard(
 fun ObservationDetailSheet(
     observation: EnvironmentalObservation,
     onDismiss: () -> Unit,
-    onUpdateReviewStatus: (String, ReviewStatus, String?) -> Unit
+    onUpdateReviewStatus: (String, ReviewStatus, String?) -> Unit,
+    onLogCorrection: ((String, ObservationCategory, ReviewStatus, String?) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -258,11 +264,20 @@ fun ObservationDetailSheet(
             decodeBase64Bitmap(observation.photoThumbnailBase64)
         }
     }
-    val nearestReserve = remember(observation.location) {
-        SriLankaConservationRegistry.nearestReserve(observation.location)
+    val conservationContext = remember(observation.location) {
+        SriLankaConservationRegistry.retrieveConservationContext(observation.location)
+    }
+    val nearestReserve = remember(conservationContext) {
+        com.example.data.conservation.ReserveProximity(
+            zone = conservationContext.nearestReserve,
+            distanceKm = conservationContext.distanceKm
+        )
     }
     var reviewerNoteInput by remember(observation.id, observation.reviewerNote) {
         mutableStateOf(observation.reviewerNote.orEmpty())
+    }
+    var selectedCorrectionCategory by remember(observation.id, observation.category) {
+        mutableStateOf(observation.category)
     }
     var mapsLaunchNotice by remember { mutableStateOf<String?>(null) }
 
@@ -395,11 +410,16 @@ fun ObservationDetailSheet(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Nearest Reserve: ${nearestReserve.zone.name} (~${nearestReserve.distanceKm} km) · ${nearestReserve.zone.designation}",
+                            text = "Nearest Reserve: ${nearestReserve.zone.name} (~${nearestReserve.distanceKm} km) · ${conservationContext.bufferClassification}",
                             style = MaterialTheme.typography.bodySmall,
                             color = ForestEmerald
                         )
                     }
+                    Text(
+                        text = conservationContext.contextSummary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -514,6 +534,133 @@ fun ObservationDetailSheet(
                 }
             }
 
+            // Specialized EchoEarth Intelligence Pipeline Breakdown
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, CanopyOutlineSubtle)
+            ) {
+                val intel = observation.intelligence
+                val consistencyColor = when (intel.multimodalConsistencyStatus) {
+                    MultimodalConsistencyStatus.SUPPORTED -> ForestEmerald
+                    MultimodalConsistencyStatus.CONTRADICTORY -> SignalCoral
+                    else -> AcousticTeal
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Multimodal Intelligence (${intel.schemaVersion})",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = AcousticTeal
+                        )
+                        Text(
+                            text = intel.multimodalConsistencyStatus.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = consistencyColor
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text(
+                                    text = "Model Confidence",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "${observation.confidencePercent}%",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = ForestEmerald
+                                )
+                            }
+                        }
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text(
+                                    text = "Evidence Quality",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "${intel.evidenceQualityScore}% (${intel.evidenceQualityRating.wireKey})",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = AcousticTeal
+                                )
+                            }
+                        }
+                    }
+
+                    if (intel.acousticEnergyBars.isNotEmpty()) {
+                        Text(
+                            text = "Acoustic Energy Envelope (${observation.audioDurationSec ?: 0}s)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AcousticTeal
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(34.dp),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            intel.acousticEnergyBars.forEach { bar ->
+                                val barFraction = (bar / 100f).coerceIn(0.12f, 1f)
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height((32.dp * barFraction))
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(AcousticTeal.copy(alpha = 0.78f))
+                                )
+                            }
+                        }
+                    }
+
+                    if (intel.imageFindings.isNotEmpty()) {
+                        Text(
+                            text = "Image Findings: ${intel.imageFindings.joinToString(" · ")}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    if (intel.audioFindings.isNotEmpty()) {
+                        Text(
+                            text = "Audio Findings: ${intel.audioFindings.joinToString(" · ")}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    if (intel.multimodalConflicts.isNotEmpty()) {
+                        Text(
+                            text = "Conflicts Detected: ${intel.multimodalConflicts.joinToString("; ")}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SignalCoral
+                        )
+                    }
+                }
+            }
+
             Surface(
                 shape = MaterialTheme.shapes.small,
                 color = AmberReviewContainer.copy(alpha = 0.65f),
@@ -564,12 +711,39 @@ fun ObservationDetailSheet(
 
                 val cleanedNote = reviewerNoteInput.trim().ifBlank { null }
 
+                Text(
+                    text = "Active Learning Category Check (Optional)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    ObservationCategory.entries.forEach { cat ->
+                        FilterChip(
+                            selected = selectedCorrectionCategory == cat,
+                            onClick = { selectedCorrectionCategory = cat },
+                            label = { Text(cat.shortLabel, style = MaterialTheme.typography.labelSmall) }
+                        )
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     OutlinedButton(
-                        onClick = { onUpdateReviewStatus(observation.id, ReviewStatus.IN_REVIEW, cleanedNote) },
+                        onClick = {
+                            onUpdateReviewStatus(observation.id, ReviewStatus.IN_REVIEW, cleanedNote)
+                            onLogCorrection?.invoke(
+                                observation.id,
+                                selectedCorrectionCategory,
+                                ReviewStatus.IN_REVIEW,
+                                cleanedNote
+                            )
+                        },
                         modifier = Modifier
                             .weight(1f)
                             .minimumInteractiveComponentSize()
@@ -579,7 +753,15 @@ fun ObservationDetailSheet(
                     }
 
                     Button(
-                        onClick = { onUpdateReviewStatus(observation.id, ReviewStatus.HUMAN_VERIFIED, cleanedNote) },
+                        onClick = {
+                            onUpdateReviewStatus(observation.id, ReviewStatus.HUMAN_VERIFIED, cleanedNote)
+                            onLogCorrection?.invoke(
+                                observation.id,
+                                selectedCorrectionCategory,
+                                ReviewStatus.HUMAN_VERIFIED,
+                                cleanedNote
+                            )
+                        },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ForestEmerald,
                             contentColor = MaterialTheme.colorScheme.onPrimary

@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.conservation.SriLankaConservationRegistry
+import com.example.data.intelligence.PredictiveRiskEngine
 import com.example.data.model.DataOrigin
 import com.example.data.model.EnvironmentalObservation
 import com.example.data.model.EvidenceModality
@@ -167,6 +168,12 @@ class DashboardViewModel(
                 obs.location.district.contains(trimmed, ignoreCase = true) ||
                 obs.id.contains(trimmed, ignoreCase = true)
             matchesCategory && matchesCorridor && matchesPending && matchesQuery
+        }.let { list ->
+            if (filter.pendingOnly) {
+                list.sortedByDescending { PredictiveRiskEngine.activeLearningPriorityScore(it) }
+            } else {
+                list
+            }
         }
 
         DashboardUiState(
@@ -243,6 +250,26 @@ class DashboardViewModel(
             )
             result.onFailure { err ->
                 errorMessageFlow.value = err.localizedMessage ?: "Failed to update review status."
+            }
+        }
+    }
+
+    fun logReviewCorrection(
+        observation: EnvironmentalObservation,
+        correctedCategory: ObservationCategory,
+        newStatus: ReviewStatus,
+        reviewerNote: String? = null
+    ) {
+        if (observation.id.startsWith("OBS-SL-")) return
+        viewModelScope.launch {
+            firestoreRepository.saveReviewCorrection(
+                userId = currentUserId,
+                observation = observation,
+                correctedCategory = correctedCategory,
+                newStatus = newStatus,
+                reviewerNote = reviewerNote
+            ).onFailure { err ->
+                errorMessageFlow.value = err.localizedMessage ?: "Failed to log review correction."
             }
         }
     }

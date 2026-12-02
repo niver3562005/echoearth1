@@ -22,11 +22,66 @@ enum class EvidenceModality(val shortLabel: String) {
     GPS("GPS")
 }
 
+enum class EvidenceQualityRating(val label: String, val wireKey: String) {
+    HIGH("High Quality", "high"),
+    MODERATE("Moderate Quality", "moderate"),
+    LOW("Low Quality", "low"),
+    INSUFFICIENT("Insufficient Evidence", "insufficient")
+}
+
+enum class MultimodalConsistencyStatus(val label: String, val wireKey: String) {
+    SUPPORTED("Supported Across Modalities", "supported"),
+    PARTIALLY_SUPPORTED("Partially Supported", "partially_supported"),
+    CONTRADICTORY("Conflicting Evidence Detected", "contradictory"),
+    SINGLE_MODALITY("Single-Modality Submission", "single_modality")
+}
+
+enum class HotspotRiskLevel(val label: String) {
+    BASELINE("Baseline Activity"),
+    ELEVATED("Elevated Corridor Activity"),
+    HIGH_REVIEW_PRIORITY("Emerging Hotspot · Review Priority")
+}
+
 data class GeoCoordinate(
     val latitude: Double,
     val longitude: Double,
     val siteName: String,
     val district: String
+)
+
+data class IntelligenceBreakdown(
+    val schemaVersion: String = "echoearth-v2.0",
+    val evidenceQualityScore: Int = 70,
+    val evidenceQualityRating: EvidenceQualityRating = EvidenceQualityRating.MODERATE,
+    val multimodalConsistencyStatus: MultimodalConsistencyStatus = MultimodalConsistencyStatus.SINGLE_MODALITY,
+    val multimodalConflicts: List<String> = emptyList(),
+    val imageFindings: List<String> = emptyList(),
+    val audioFindings: List<String> = emptyList(),
+    val textFindings: List<String> = emptyList(),
+    val acousticEnergyBars: List<Int> = emptyList(),
+    val hotspotRiskLevel: HotspotRiskLevel = HotspotRiskLevel.BASELINE,
+    val nearestReserveName: String = "",
+    val nearestReserveDistanceKm: Double? = null,
+    val pipelineStagesExecuted: List<String> = listOf(
+        "Stage 1: Evidence Quality & GPS Validation",
+        "Stage 2: Gemini Multimodal Extraction",
+        "Stage 3: Conservation & Memory Context",
+        "Stage 4: Evidence Fusion & Responsible AI Gate"
+    )
+)
+
+data class ReviewCorrectionRecord(
+    val id: String,
+    val observationId: String,
+    val originalCategory: ObservationCategory,
+    val correctedCategory: ObservationCategory,
+    val reviewStatus: ReviewStatus,
+    val reviewerNote: String,
+    val evidenceQualityScore: Int,
+    val eligibleForActiveLearning: Boolean,
+    val modelIdentifier: String,
+    val schemaVersion: String,
+    val recordedAtIso: String
 )
 
 data class EnvironmentalObservation(
@@ -50,5 +105,6 @@ data class EnvironmentalObservation(
     @DrawableRes val samplePhotoRes: Int? = null,
     val photoThumbnailBase64: String? = null,
     val audioDurationSec: Int? = null,
-    val reviewerNote: String? = null
+    val reviewerNote: String? = null,
+    val intelligence: IntelligenceBreakdown = IntelligenceBreakdown()
 )

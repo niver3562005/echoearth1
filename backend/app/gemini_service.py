@@ -61,7 +61,7 @@ def analyze_observation_with_gemini(
         "2. NEVER identify an exact wildlife species unless visually/acoustically certain.\n"
         "3. State explicit limitations and plausible benign explanations.\n"
         "4. Always set requires_human_review = true.\n"
-        "5. Understand Sinhala (SI), Tamil (TA), English (EN), Singlish, and Tanglish accurately.\n\n"
+        "5. Understand English (EN), Sinhala (SI), and Tamil (TA) accurately.\n\n"
         f"- Observation ID: {observation_id}\n"
         f"- Language: {language_code}\n"
         f"- Location: {location.site_name}, {location.district} ({location.latitude}, {location.longitude})\n"
