@@ -2,12 +2,13 @@
 
 > **"Listen to the environment. Understand its changes. Protect what matters."**
 
-**EchoEarth** is an AI-powered environmental intelligence Android platform built for Sri Lanka. It enables communities, citizen monitors, and conservation volunteers to submit field observations using photographs, live or uploaded audio recordings, multilingual text (English, Sinhala, Tamil, Singlish, and Tanglish), and GPS coordinates. Google Gemini multimodal AI analyzes submitted evidence into structured environmental reports while strictly enforcing Responsible AI guardrails and mandatory human verification.
+**EchoEarth** is a cross-platform, AI-powered environmental intelligence suite built for Sri Lanka. It runs natively on **Android** (phones, foldables, tablets, and ChromeOS), across **Windows, macOS, Linux, iOS, and iPadOS** via a **React + TypeScript + Leaflet Progressive Web App (PWA)**, and on any server or external GIS integration via a **Python FastAPI + Docker REST API**. Communities and conservation volunteers can submit field observations using photographs, audio recordings, multilingual text (English, Sinhala, Tamil, Singlish, and Tanglish), and GPS coordinates—analyzed by Google Gemini into structured reports under strict Responsible AI guardrails and mandatory human verification.
 
 ---
 
 ## Table of Contents
 
+- [Cross-Platform Software Targets](#cross-platform-software-targets)
 - [Core Capabilities](#core-capabilities)
 - [AI Categories & Responsible AI Guardrails](#ai-categories--responsible-ai-guardrails)
 - [Architecture & Project Structure](#architecture--project-structure)
@@ -16,6 +17,16 @@
 - [Sri Lanka Protected Corridors](#sri-lanka-protected-corridors)
 - [Setup & Running Locally](#setup--running-locally)
 - [Automated Test Suite](#automated-test-suite)
+
+---
+
+## Cross-Platform Software Targets
+
+| Target | Directory | Supported Platforms | Key Highlights |
+| --- | --- | --- | --- |
+| **Native Mobile & Large-Screen App** | `app/` | Android phones, foldables, tablets, ChromeOS | Jetpack Compose M3, Firebase AI Logic, Google Sign-In (`CredentialManager`), Fused GPS, M4A audio recorder, adaptive `NavigationRail` / `NavigationBar`, `resizeableActivity` support |
+| **Universal Web Client & PWA** | `web/` | Windows, macOS, Linux, iOS, iPadOS, Android browsers | React + TypeScript + Vite + Tailwind CSS + Leaflet/OpenStreetMap dark map, browser GPS fallback, `MediaRecorder` audio capture, installable `manifest.webmanifest` |
+| **Cross-OS Backend REST API** | `backend/` | Linux, macOS, Windows, Docker, Cloud Run / Fly.io | FastAPI + Pydantic v2 + official `google-genai` (`gemini-2.5-flash`) REST endpoints (`/api/analyze`, `/api/memory/detect`, `/api/memory/synthesize`, `/api/corridors`) |
 
 ---
 
@@ -79,51 +90,36 @@
 
 ## Architecture & Project Structure
 
-EchoEarth follows **MVVM + Clean Repository Architecture** with Jetpack Compose UI, Kotlin Coroutines/Flow state management, and Firebase backend services.
+EchoEarth combines a native **Android MVVM + Clean Repository** app, a **FastAPI REST backend**, and a **React + Vite + Leaflet Web PWA** sharing a unified Firestore schema, Sri Lanka Conservation Registry, and Responsible AI contract.
 
 ```text
 .
-├── app/src/main/
-│   ├── AndroidManifest.xml                  # Least-privilege permissions & MainActivity config
-│   ├── res/
-│   │   ├── drawable/                        # Optimized canopy banner, logo & sample photos
-│   │   ├── font/                            # Space Grotesk, Plus Jakarta Sans, JetBrains Mono
-│   │   ├── mipmap-*/                        # Custom adaptive EchoEarth launcher icons
-│   │   └── values/                          # Strings, colors, Theme.EchoEarth & Firebase config
+├── app/src/main/                            # Native Android (Phones, Foldables, Tablets, ChromeOS)
+│   ├── AndroidManifest.xml                  # Least-privilege permissions & optional GPS/mic features
+│   ├── res/                                 # Drawables, bundled fonts, adaptive icons, strings
 │   └── java/com/example/
 │       ├── MainActivity.kt                  # App Check init, edge-to-edge & Google auth gate
-│       ├── core/
-│       │   ├── auth/AuthHelper.kt           # CredentialManager Google Sign-In & authStateFlow
-│       │   ├── firebase/AppCheckHelper.kt   # Debug / reCAPTCHA App Check initialization
-│       │   └── media/MediaAndLocationHelper.kt # Photo scaling, Base64, M4A recorder & GPS
-│       ├── data/
-│       │   ├── ai/
-│       │   │   ├── GeminiEnvironmentalAnalyzer.kt # Multimodal Gemini schema & error logging
-│       │   │   ├── GeminiMemorySynthesizer.kt     # Trilingual (EN/SI/TA) pattern synthesizer
-│       │   │   └── EnvironmentalIntelligenceService.kt
-│       │   ├── conservation/SriLankaConservationRegistry.kt # 8 protected zones + Haversine lookup
-│       │   ├── memory/EnvironmentalMemoryEngine.kt # <=5km, <=14-day spatial-temporal clustering
-│       │   ├── model/                       # Domain models, categories, evidence & pattern types
-│       │   ├── remote/FirestoreErrorHandler.kt
-│       │   └── repository/
-│       │       ├── FirestoreObservationRepository.kt # Live user-scoped Firestore streams & writes
-│       │       ├── SampleObservationRepository.kt    # Controlled baseline samples
-│       │       └── ObservationRepository.kt
-│       └── ui/
-│           ├── components/                  # Telemetry charts, arc gauges, cards & detail sheets
-│           ├── navigation/                  # Adaptive NavigationBar / NavigationRail shell
-│           ├── screens/
-│           │   ├── auth/AuthScreen.kt
-│           │   ├── dashboard/               # DashboardScreen & DashboardViewModel
-│           │   ├── submit/                  # SubmitObservationScreen & SubmitObservationViewModel
-│           │   ├── map/LiveMapScreen.kt
-│           │   ├── memory/EnvironmentalMemoryScreen.kt
-│           │   └── evidence/EvidenceCentreScreen.kt
-│           └── theme/                       # Obsidian/Emerald/Teal ColorScheme, Typography, Shapes
-├── app/src/test/java/com/example/
-│   ├── EchoEarthCoreTests.kt                # AI JSON, Memory Engine, Reserve & error-handling tests
-│   ├── ExampleRobolectricTest.kt            # Compose UI & human-review workflow tests
-│   └── ExampleUnitTest.kt
+│       ├── core/                            # CredentialManager Auth, App Check, Media & GPS helpers
+│       ├── data/                            # Gemini analyzer, trilingual synthesizer, Registry, Memory Engine
+│       └── ui/                              # Adaptive Compose M3 screens, telemetry charts & sheets
+├── app/src/test/java/com/example/           # 16 JVM + Robolectric unit & Compose UI tests
+├── backend/                                 # Cross-OS Python FastAPI + Gemini REST Service
+│   ├── app/
+│   │   ├── main.py                          # /api/health, /api/corridors, /api/analyze, /api/memory/*
+│   │   ├── models.py                        # Pydantic v2 schemas aligned with firebase-blueprint.json
+│   │   ├── conservation.py                  # 8 protected zones, Haversine, JSON sanitizer & clustering
+│   │   └── gemini_service.py                # google-genai multimodal analysis & EN/SI/TA brief synthesis
+│   ├── tests/test_conservation_and_ai.py    # 6 backend unit tests (unittest / pytest compatible)
+│   ├── Dockerfile                           # Portable container deployment
+│   └── requirements.txt & .env.example
+├── web/                                     # Universal React + TypeScript + Leaflet Web PWA
+│   ├── public/                              # manifest.webmanifest & echoearth-icon.svg
+│   ├── src/
+│   │   ├── App.tsx                          # Dashboard, Submit, Live Map, Memory, Evidence & Review
+│   │   ├── components/EchoMap.tsx           # Leaflet + OpenStreetMap reserve rings & recurring halos
+│   │   ├── data/corridors.ts                # Conservation corridors & controlled baseline samples
+│   │   └── services/api.ts                  # Typed FastAPI client for live analysis & brief synthesis
+│   ├── package.json, tailwind.config.js, vite.config.ts & .env.example
 ├── firebase-blueprint.json                  # Canonical Firestore entity & path schema
 ├── firestore.rules                          # Zero-trust per-user Firestore security rules
 ├── firestore.test.js                        # Security rule validation tests
@@ -151,11 +147,10 @@ All live user-generated data is stored in a named Cloud Firestore database under
 
 ## Technology Stack
 
-- **Language & UI:** Kotlin, Jetpack Compose, Material Design 3, Navigation Compose
-- **Architecture & Async:** MVVM, `ViewModel`, `StateFlow`, Kotlin Coroutines & Flow
-- **AI Engine:** Firebase AI Logic (`com.google.firebase:firebase-ai`, Gemini `gemini-3.8-flash` with JSON Schema enforcement)
-- **Backend & Security:** Cloud Firestore, Firebase Authentication (Google Sign-In via Jetpack `CredentialManager`), Firebase App Check (`DebugAppCheckProviderFactory` / `RecaptchaAppCheckProviderFactory`)
-- **Media, Imaging & Location:** Coil (`coil-compose`) async image loading, Android Photo Picker, `MediaRecorder` / `MediaPlayer`, Google Play Services Location
+- **Android App (`app/`):** Kotlin, Jetpack Compose, Material Design 3, Navigation Compose, Firebase AI Logic (`firebase-ai`), Cloud Firestore, Firebase Auth (`CredentialManager`), Firebase App Check, Coil, Play Services Location
+- **Web & Desktop PWA (`web/`):** React 18, TypeScript, Vite, Tailwind CSS, Leaflet + OpenStreetMap, Web `MediaRecorder` & Geolocation APIs, Web App Manifest
+- **Backend REST API (`backend/`):** Python 3.11+, FastAPI, Uvicorn, Pydantic v2, official Google GenAI SDK (`google-genai`, `gemini-2.5-flash`), Docker
+- **Shared Persistence & Security:** Cloud Firestore named database (`ai-studio-android-echoeart-060b93a5-8768-4567-b163-b52de5c2e230`), zero-trust `firestore.rules`, `firebase-blueprint.json`
 
 ---
 
@@ -175,23 +170,45 @@ All live user-generated data is stored in a named Cloud Firestore database under
 
 ## Setup & Running Locally
 
-### Prerequisites
-- Android Studio (with Android SDK `compileSdk 36`, `minSdk 24`, JDK 11+)
-- A configured Firebase project with **Authentication (Google provider)**, **Cloud Firestore**, **Firebase App Check**, and **Firebase AI Logic** enabled.
-
-### Configuration Steps
-1. Place your Android Firebase configuration file at `app/google-services.json`.
-2. Verify `app/src/main/res/values/firebase_applet_config.xml` references your Firestore database ID (and `recaptcha_site_key` for release builds).
-3. Deploy Firestore security rules:
+### A. Native Android App (`app/`)
+- **Prerequisites:** Android Studio (Android SDK `compileSdk 36`, `minSdk 24`, JDK 11+) and a configured Firebase project (Google Auth, Firestore, App Check, Firebase AI Logic).
+1. Place `app/google-services.json` and confirm `app/src/main/res/values/firebase_applet_config.xml`.
+2. Deploy rules:
    ```bash
    firebase deploy --only firestore:rules
    ```
-4. Build and run unit/Robolectric tests:
+3. Build and test:
    ```bash
    gradle assembleDebug
    gradle :app:testDebugUnitTest
    ```
-   *(Or `./gradlew assembleDebug testDebugUnitTest` in standard local Android Studio environments.)*
+
+### B. Cross-OS FastAPI Backend (`backend/`)
+- **Prerequisites:** Python 3.11+ (or Docker) and a `GEMINI_API_KEY` stored in environment variables.
+```bash
+cd backend
+cp .env.example .env   # Add GEMINI_API_KEY
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+Or run via Docker:
+```bash
+docker build -t echoearth-api ./backend
+docker run -p 8000:8000 --env-file backend/.env echoearth-api
+```
+Run backend unit tests from repository root:
+```bash
+PYTHONPATH=backend python3 -m unittest discover -s backend/tests -v
+```
+
+### C. Universal Web & PWA Client (`web/`)
+- **Prerequisites:** Node.js 18+ and npm.
+```bash
+cd web
+cp .env.example .env   # Point VITE_API_BASE_URL to your FastAPI server (default http://localhost:8000)
+npm install
+npm run dev
+```
 
 ---
 
@@ -199,6 +216,8 @@ All live user-generated data is stored in a named Cloud Firestore database under
 
 | Test Suite | Scope | Status |
 | --- | --- | --- |
-| `EchoEarthCoreTests` (10 tests) | Gemini JSON schema validation, unknown-category & malformed-JSON handling, mandatory human-review enforcement, 5 km / 14-day Memory Engine clustering & single-report guard, Conservation Registry distance lookup, Conservation Brief export, GPS district fallback, Trilingual EN/SI/TA synthesis parsing | **10/10 Passed** |
-| `ExampleRobolectricTest` (5 tests) | App context verification, `ObservationCard` origin badge & click interaction, `ObservationDetailSheet` human-review callback, immutable verification lock state, `AuthScreen` Google Sign-In affordance | **5/5 Passed** |
-| `ExampleUnitTest` (1 test) | Baseline JVM unit assertion | **1/1 Passed** |
+| Android `EchoEarthCoreTests` (10 tests) | Gemini JSON schema validation, unknown-category & malformed-JSON handling, mandatory human-review enforcement, 5 km / 14-day Memory Engine clustering & single-report guard, Conservation Registry distance lookup, Conservation Brief export, GPS district fallback, Trilingual EN/SI/TA synthesis parsing | **10/10 Passed** |
+| Android `ExampleRobolectricTest` (5 tests) | App context verification, `ObservationCard` origin badge & click interaction, `ObservationDetailSheet` human-review callback, immutable verification lock state, `AuthScreen` Google Sign-In affordance | **5/5 Passed** |
+| Android `ExampleUnitTest` (1 test) | Baseline JVM unit assertion | **1/1 Passed** |
+| Backend `test_conservation_and_ai.py` (6 tests) | `sanitize_gemini_json` human-review enforcement & fallback category, malformed JSON error handling, Haversine & `nearest_reserve`, 5 km / 14-day Memory Engine clustering, single-report non-fabrication | **6/6 Passed** |
+| Web PWA (`tsc && vite build`) | Strict TypeScript type-check & production Vite bundle (`web/`) | **Passed** |

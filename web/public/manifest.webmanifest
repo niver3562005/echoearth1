@@ -1,0 +1,17 @@
+{
+  "name": "EchoEarth — Sri Lanka Environmental Intelligence",
+  "short_name": "EchoEarth",
+  "description": "Listen to the environment. Understand its changes. Protect what matters.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090D0C",
+  "theme_color": "#090D0C",
+  "icons": [
+    {
+      "src": "/echoearth-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -2,14 +2,14 @@
 
 **Project Name:** EchoEarth  
 **Domain:** Environmental Intelligence & Community Conservation Monitoring (Sri Lanka)  
-**Target Platform:** Android (Kotlin, Jetpack Compose, Firebase AI Logic, Cloud Firestore)  
+**Target Platforms:** Android (Phones, Foldables, Tablets, ChromeOS), Universal Web & PWA (Windows, macOS, Linux, iOS, iPadOS), and Cross-OS REST Backend (Python FastAPI + Docker)  
 **Date:** December 2, 2026  
 
 ---
 
 ## 1. Executive Summary
 
-**EchoEarth** is a native Android environmental intelligence platform designed to help Sri Lankan communities, citizen stewards, and conservation volunteers document, analyze, and correlate field observations in real time. Users capture multimodal evidence—photographs, 10–20 second environmental audio clips, GPS coordinates, and descriptions in **Sinhala, Tamil, English, Singlish, or Tanglish**—which Google Gemini analyzes into structured, non-accusatory environmental reports persisted in Cloud Firestore.
+**EchoEarth** is a cross-platform environmental intelligence suite designed to help Sri Lankan communities, citizen stewards, and conservation volunteers document, analyze, and correlate field observations across mobile, desktop, and web environments. Field submissions—photographs, environmental audio clips, GPS coordinates, and descriptions in **Sinhala, Tamil, English, Singlish, or Tanglish**—are analyzed by Google Gemini into structured, non-accusatory environmental reports under a shared schema and Responsible AI guardrail layer.
 
 Rather than treating submissions as isolated tickets, EchoEarth introduces an **Environmental Memory Engine** that correlates observations across space (`<= 5.0 km`) and time (`<= 14 days`) to surface recurring corridor patterns and generate shareable trilingual (English, Sinhala, Tamil) conservation advisories—while requiring human review before any report is marked verified.
 
@@ -29,31 +29,24 @@ Key challenges addressed by EchoEarth:
 
 ## 3. System Architecture & Data Flow
 
-EchoEarth implements an **MVVM + Repository** architecture backed by Firebase services:
+EchoEarth shares a unified domain model, Sri Lanka Conservation Registry, and Responsible AI contract across three runtime clients:
 
 ```text
-[Field Capture UI (Compose)]
-  ├── Photo Picker (PickVisualMedia) + Scaled Thumbnail
-  ├── Live M4A Audio Recorder (24-bar hardware amplitude canvas) / Audio Upload
-  ├── Multilingual Text (EN / SI / TA / Singlish / Tanglish)
-  └── Fused GPS Location + Manual Sri Lanka Corridor Fallback
-          │
-          ▼
-[GeminiEnvironmentalAnalyzer (Firebase AI Logic - gemini-3.8-flash)]
-  ├── Strict Schema.obj JSON output + 60s Timeout handling
-  ├── Responsible AI prompt & post-parse invariants (requiresHumanReview = true)
-  └── Captures authentic latency, raw JSON, timestamps & error logs
-          │
-          ▼
-[FirestoreObservationRepository (Named Cloud Firestore DB)]
+[Client Surfaces]
+  ├── Native Android App (app/) ── Phones, Foldables, Tablets, ChromeOS (Compose M3 + Firebase AI Logic)
+  └── Universal Web PWA (web/)  ── Windows, macOS, Linux, iOS, Browser (React + Tailwind + Leaflet/OSM)
+          │                                       │
+          ▼                                       ▼
+[Firebase AI Logic (Android)]        [FastAPI REST Backend (backend/)]
+  ├── gemini-3.8-flash                 ├── google-genai (gemini-2.5-flash)
+  └── Direct Schema.obj + App Check    └── /api/analyze, /api/memory/detect, /api/memory/synthesize
+          │                                       │
+          └───────────────┬───────────────────────┘
+                          ▼
+[Unified Firestore & Security Layer]
   ├── /users/{uid}/observations/{observationId}
   ├── /users/{uid}/evidenceLogs/{reportId}        (Immutable audit log)
   └── /users/{uid}/memoryPatterns/{patternId}     (Spatial-temporal clusters)
-          │
-          ├──► [DashboardViewModel]  ──► Impact Gauge, Corridor Watchlist & Charts
-          ├──► [LiveMapScreen]       ──► Clustered Island Map + Reserve Rings
-          ├──► [EnvironmentalMemory] ──► <=5km / <=14d Clusters + EN/SI/TA Gemini Briefs
-          └──► [EvidenceCentre]      ──► Live vs Sample Separation + 5-Stage Replay
 ```
 
 ---
@@ -127,18 +120,19 @@ During device runtime verification, synchronous decoding of multi-megapixel JPEG
 
 ## 7. Verification & Automated Test Report
 
-All automated unit and Robolectric Compose UI tests were executed via `gradle :app:testDebugUnitTest` after the final edits.
+All Android unit/Robolectric tests (`gradle :app:testDebugUnitTest`), Android compilation (`compile_applet`), and Python backend tests (`unittest`) were executed after the final cross-platform updates.
 
 ### Test Execution Summary
-- **Total Tests Executed:** 16  
-- **Passed:** 16  
+- **Total Automated Tests Executed:** 22 (**16 Android + 6 Backend**)  
+- **Passed:** 22  
 - **Failed:** 0  
 - **Errors:** 0  
 - **Skipped:** 0  
-- **Build Verification (`compile_applet`):** Passed
+- **Android Build Verification (`compile_applet`):** Passed  
+- **Web PWA Build Verification (`tsc && vite build`):** Passed
 
 ### Detailed Test Breakdown
-1. **`EchoEarthCoreTests` (10 Passed / 0 Failed / 0 Skipped)**
+1. **Android `EchoEarthCoreTests` (10 Passed / 0 Failed / 0 Skipped)**
    - `gemini structured json enforces human review even if model returns false`
    - `gemini structured json falls back cleanly on unknown category`
    - `malformed gemini json throws JSONException so caller logs FAILED status`
@@ -149,14 +143,21 @@ All automated unit and Robolectric Compose UI tests were executed via `gradle :a
    - `conservation brief includes map coordinates and responsible AI disclaimer`
    - `missing location permission fallback infers Sri Lanka district or safe zone`
    - `memory synthesizer parses trilingual EN SI TA advisory JSON cleanly`
-2. **`ExampleRobolectricTest` (5 Passed / 0 Failed / 0 Skipped)**
+2. **Android `ExampleRobolectricTest` (5 Passed / 0 Failed / 0 Skipped)**
    - `read EchoEarth app name from context`
    - `observation card displays origin badge and triggers click`
    - `observation detail sheet enforces human review action callback`
    - `verified firestore observation locks review workflow controls`
    - `auth screen displays Google Sign-In button`
-3. **`ExampleUnitTest` (1 Passed / 0 Failed / 0 Skipped)**
+3. **Android `ExampleUnitTest` (1 Passed / 0 Failed / 0 Skipped)**
    - `addition_isCorrect`
+4. **Python Backend `test_conservation_and_ai.py` (6 Passed / 0 Failed / 0 Skipped)**
+   - `test_haversine_zero_for_same_point`
+   - `test_malformed_json_raises_error`
+   - `test_memory_engine_clusters_nearby_within_5km_and_14_days`
+   - `test_memory_engine_does_not_fabricate_single_report_pattern`
+   - `test_nearest_reserve_sinharaja`
+   - `test_sanitize_enforces_human_review_and_unknown_category_fallback`
 
 ---
 

@@ -17,3 +17,13 @@ local.properties
 .env
 debug.keystore
 *-debug.log
+node_modules/
+web/node_modules/
+web/dist/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+backend/.env
+web/.env
+
