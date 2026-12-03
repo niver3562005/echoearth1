@@ -211,3 +211,65 @@ test("EvidenceLogs are immutable after creation and MemoryPatterns allow valid c
     })
   );
 });
+
+test("Supports echoearth-v2.0 Intelligence fields and enforces Active Learning gate on immutable reviewCorrections", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const obsRef = aliceDb.collection("users").doc(ALICE_UID).collection("observations").doc("obs_v2_1");
+
+  await assertSucceeds(
+    obsRef.set(
+      validObservationPayload(ALICE_UID, {
+        schemaVersion: "echoearth-v2.0",
+        evidenceQualityScore: 84,
+        evidenceQualityRating: "HIGH",
+        multimodalConsistencyStatus: "SUPPORTED",
+        multimodalConflicts: [],
+        imageFindings: ["Exposed soil along western perimeter"],
+        audioFindings: ["Low-frequency mechanical hum"],
+        textFindings: ["Observed near buffer trail"],
+        hotspotRiskLevel: "ELEVATED",
+      })
+    )
+  );
+
+  const corrCol = aliceDb.collection("users").doc(ALICE_UID).collection("reviewCorrections");
+  const now = new Date(Date.now() - 1000);
+
+  // Reject Active Learning flag on unverified report
+  await assertFails(
+    corrCol.doc("corr_unverified_al").set({
+      userId: ALICE_UID,
+      observationId: "obs_v2_1",
+      originalCategory: "possible_construction_machinery",
+      correctedCategory: "possible_vegetation_disturbance",
+      reviewStatus: "PENDING_HUMAN_REVIEW",
+      reviewerNote: "Needs ground check",
+      evidenceQualityScore: 84,
+      eligibleForActiveLearning: true,
+      modelIdentifier: "gemini-3.8-flash",
+      schemaVersion: "echoearth-v2.0",
+      createdAt: now,
+    })
+  );
+
+  // Accept valid HUMAN_VERIFIED correction and verify immutability
+  const verifiedCorrRef = corrCol.doc("corr_verified_1");
+  await assertSucceeds(
+    verifiedCorrRef.set({
+      userId: ALICE_UID,
+      observationId: "obs_v2_1",
+      originalCategory: "possible_construction_machinery",
+      correctedCategory: "possible_vegetation_disturbance",
+      reviewStatus: "HUMAN_VERIFIED",
+      reviewerNote: "Verified by local ranger",
+      evidenceQualityScore: 84,
+      eligibleForActiveLearning: true,
+      modelIdentifier: "gemini-3.8-flash",
+      schemaVersion: "echoearth-v2.0",
+      createdAt: now,
+    })
+  );
+  await assertFails(verifiedCorrRef.update({ eligibleForActiveLearning: false }));
+  await assertFails(verifiedCorrRef.delete());
+});
+

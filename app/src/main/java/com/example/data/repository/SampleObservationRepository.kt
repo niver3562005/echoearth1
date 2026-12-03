@@ -4,8 +4,12 @@ import com.example.R
 import com.example.data.model.DataOrigin
 import com.example.data.model.EnvironmentalObservation
 import com.example.data.model.EvidenceModality
+import com.example.data.model.EvidenceQualityRating
 import com.example.data.model.GeminiAnalysisRecord
 import com.example.data.model.GeoCoordinate
+import com.example.data.model.HotspotRiskLevel
+import com.example.data.model.IntelligenceBreakdown
+import com.example.data.model.MultimodalConsistencyStatus
 import com.example.data.model.ObservationCategory
 import com.example.data.model.ProcessingStatus
 import com.example.data.model.RecurringPattern
@@ -61,7 +65,20 @@ object SampleObservationRepository : ObservationRepository {
             reviewStatus = ReviewStatus.PENDING_HUMAN_REVIEW,
             dataOrigin = DataOrigin.CONTROLLED_SAMPLE,
             samplePhotoRes = R.drawable.img_sample_sinharaja,
-            audioDurationSec = 18
+            audioDurationSec = 18,
+            intelligence = IntelligenceBreakdown(
+                schemaVersion = "echoearth-v2.0",
+                evidenceQualityScore = 82,
+                evidenceQualityRating = EvidenceQualityRating.HIGH,
+                multimodalConsistencyStatus = MultimodalConsistencyStatus.SUPPORTED,
+                imageFindings = listOf("Disturbed soil strip visible along shaded forest edge", "Natural fern canopy intact outside 4m clearing"),
+                audioFindings = listOf("Periodic 90–140 Hz engine-like harmonic pulses across 18s clip"),
+                textFindings = listOf("Observer notes dawn machinery noise near eastern buffer trail"),
+                acousticEnergyBars = listOf(22, 35, 68, 74, 81, 63, 45, 72, 86, 79, 54, 41, 69, 77, 58, 36),
+                hotspotRiskLevel = HotspotRiskLevel.HIGH_REVIEW_PRIORITY,
+                nearestReserveName = "Sinharaja Forest Reserve",
+                nearestReserveDistanceKm = 0.0
+            )
         ),
         EnvironmentalObservation(
             id = "OBS-SL-0102",
@@ -84,7 +101,20 @@ object SampleObservationRepository : ObservationRepository {
             reviewStatus = ReviewStatus.PENDING_HUMAN_REVIEW,
             dataOrigin = DataOrigin.CONTROLLED_SAMPLE,
             samplePhotoRes = R.drawable.img_sample_wetland_birds,
-            audioDurationSec = 24
+            audioDurationSec = 24,
+            intelligence = IntelligenceBreakdown(
+                schemaVersion = "echoearth-v2.0",
+                evidenceQualityScore = 76,
+                evidenceQualityRating = EvidenceQualityRating.MODERATE,
+                multimodalConsistencyStatus = MultimodalConsistencyStatus.SUPPORTED,
+                imageFindings = listOf("At least 3 white wading bird silhouettes in shallow brackish water"),
+                audioFindings = listOf("Dawn avian chorus bursts without mechanical low-frequency hum"),
+                textFindings = listOf("Mangrove root foraging logged at dawn"),
+                acousticEnergyBars = listOf(18, 28, 44, 31, 62, 55, 29, 48, 71, 37, 25, 52, 40, 22, 19, 14),
+                hotspotRiskLevel = HotspotRiskLevel.ELEVATED,
+                nearestReserveName = "Muthurajawela Sanctuary",
+                nearestReserveDistanceKm = 0.0
+            )
         ),
         EnvironmentalObservation(
             id = "OBS-SL-0103",
@@ -106,7 +136,19 @@ object SampleObservationRepository : ObservationRepository {
             dayBucketIndex = 5,
             reviewStatus = ReviewStatus.IN_REVIEW,
             dataOrigin = DataOrigin.CONTROLLED_SAMPLE,
-            samplePhotoRes = R.drawable.img_sample_sinharaja
+            samplePhotoRes = R.drawable.img_sample_sinharaja,
+            intelligence = IntelligenceBreakdown(
+                schemaVersion = "echoearth-v2.0",
+                evidenceQualityScore = 64,
+                evidenceQualityRating = EvidenceQualityRating.MODERATE,
+                multimodalConsistencyStatus = MultimodalConsistencyStatus.PARTIALLY_SUPPORTED,
+                imageFindings = listOf("Visible understory shrub gap adjacent to ridge boundary marker"),
+                audioFindings = listOf("No audio clip attached"),
+                textFindings = listOf("Sinhala field description confirms cut ferns and exposed soil"),
+                hotspotRiskLevel = HotspotRiskLevel.BASELINE,
+                nearestReserveName = "Knuckles Conservation Forest",
+                nearestReserveDistanceKm = 0.0
+            )
         ),
         EnvironmentalObservation(
             id = "OBS-SL-0104",
@@ -114,7 +156,7 @@ object SampleObservationRepository : ObservationRepository {
             description = "கடற்கரை சதுப்பு நிலத்திற்கு அருகில் இரவு நேரத்தில் தொடர்ச்சியான உலோக சத்தம் கேட்டது. Persistent clanging heard between 21:00 and 22:00.",
             languageCode = "TA",
             category = ObservationCategory.UNUSUAL_ENVIRONMENTAL_NOISE,
-            confidencePercent = 66,
+            confidencePercent = 61,
             evidenceModalities = listOf(EvidenceModality.AUDIO, EvidenceModality.TEXT, EvidenceModality.GPS),
             evidenceSummary = "32s audio sample shows irregular impulse peaks every 3–5 seconds amid frog and insect chorus.",
             limitations = "High ambient cricket noise masks lower frequencies; wind interference limits directional attribution.",
@@ -128,7 +170,21 @@ object SampleObservationRepository : ObservationRepository {
             dayBucketIndex = 4,
             reviewStatus = ReviewStatus.PENDING_HUMAN_REVIEW,
             dataOrigin = DataOrigin.CONTROLLED_SAMPLE,
-            audioDurationSec = 32
+            audioDurationSec = 32,
+            intelligence = IntelligenceBreakdown(
+                schemaVersion = "echoearth-v2.0",
+                evidenceQualityScore = 51,
+                evidenceQualityRating = EvidenceQualityRating.LOW,
+                multimodalConsistencyStatus = MultimodalConsistencyStatus.CONTRADICTORY,
+                multimodalConflicts = listOf("Ambient night insect noise partially masks metallic impulse peaks; no visual confirmation available."),
+                imageFindings = listOf("No photograph attached (nocturnal conditions)"),
+                audioFindings = listOf("Intermittent impulse spikes detected amid strong 3–5 kHz insect background"),
+                textFindings = listOf("Tamil report indicates repeated metallic clanging near coastal lagoon"),
+                acousticEnergyBars = listOf(30, 88, 25, 29, 92, 34, 28, 31, 85, 27, 33, 90, 26, 24, 79, 32),
+                hotspotRiskLevel = HotspotRiskLevel.BASELINE,
+                nearestReserveName = "Bundala National Park",
+                nearestReserveDistanceKm = 0.0
+            )
         ),
         EnvironmentalObservation(
             id = "OBS-SL-0105",
@@ -150,7 +206,19 @@ object SampleObservationRepository : ObservationRepository {
             dayBucketIndex = 3,
             reviewStatus = ReviewStatus.HUMAN_VERIFIED,
             dataOrigin = DataOrigin.CONTROLLED_SAMPLE,
-            audioDurationSec = 14
+            audioDurationSec = 14,
+            intelligence = IntelligenceBreakdown(
+                schemaVersion = "echoearth-v2.0",
+                evidenceQualityScore = 69,
+                evidenceQualityRating = EvidenceQualityRating.MODERATE,
+                multimodalConsistencyStatus = MultimodalConsistencyStatus.SUPPORTED,
+                audioFindings = listOf("Sustained 85–130 Hz diesel harmonic band across 14s clip"),
+                textFindings = listOf("Reported near Kudawa western access approach"),
+                acousticEnergyBars = listOf(45, 58, 64, 62, 69, 71, 66, 63, 74, 70, 61, 59, 65, 68, 57, 52),
+                hotspotRiskLevel = HotspotRiskLevel.HIGH_REVIEW_PRIORITY,
+                nearestReserveName = "Sinharaja Forest Reserve",
+                nearestReserveDistanceKm = 1.2
+            )
         ),
         EnvironmentalObservation(
             id = "OBS-SL-0106",
@@ -158,7 +226,7 @@ object SampleObservationRepository : ObservationRepository {
             description = "Stream water turned ochre-brown despite no local rainfall in the preceding 24 hours.",
             languageCode = "EN",
             category = ObservationCategory.OTHER_ENVIRONMENTAL_OBSERVATION,
-            confidencePercent = 69,
+            confidencePercent = 54,
             evidenceModalities = listOf(EvidenceModality.TEXT, EvidenceModality.GPS),
             evidenceSummary = "Text field log notes sudden color shift and fine silt deposition at stream confluence.",
             limitations = "No water quality sensor data or photograph attached; upstream bank collapse or natural runoff cannot be excluded.",
@@ -171,7 +239,17 @@ object SampleObservationRepository : ObservationRepository {
             observedAtLabel = "4 days ago · 11:10 LKT",
             dayBucketIndex = 2,
             reviewStatus = ReviewStatus.NEEDS_MORE_EVIDENCE,
-            dataOrigin = DataOrigin.CONTROLLED_SAMPLE
+            dataOrigin = DataOrigin.CONTROLLED_SAMPLE,
+            intelligence = IntelligenceBreakdown(
+                schemaVersion = "echoearth-v2.0",
+                evidenceQualityScore = 36,
+                evidenceQualityRating = EvidenceQualityRating.LOW,
+                multimodalConsistencyStatus = MultimodalConsistencyStatus.SINGLE_MODALITY,
+                textFindings = listOf("Observer reports dry-weather stream turbidity shift"),
+                hotspotRiskLevel = HotspotRiskLevel.BASELINE,
+                nearestReserveName = "Horton Plains National Park",
+                nearestReserveDistanceKm = 0.0
+            )
         ),
         EnvironmentalObservation(
             id = "OBS-SL-0107",
@@ -193,7 +271,18 @@ object SampleObservationRepository : ObservationRepository {
             dayBucketIndex = 1,
             reviewStatus = ReviewStatus.HUMAN_VERIFIED,
             dataOrigin = DataOrigin.CONTROLLED_SAMPLE,
-            samplePhotoRes = R.drawable.img_sample_wetland_birds
+            samplePhotoRes = R.drawable.img_sample_wetland_birds,
+            intelligence = IntelligenceBreakdown(
+                schemaVersion = "echoearth-v2.0",
+                evidenceQualityScore = 79,
+                evidenceQualityRating = EvidenceQualityRating.HIGH,
+                multimodalConsistencyStatus = MultimodalConsistencyStatus.SUPPORTED,
+                imageFindings = listOf("Flattened shoreline reed corridor along canal embankment"),
+                textFindings = listOf("Consistent with recent wheeled vehicle transit beside drainage margin"),
+                hotspotRiskLevel = HotspotRiskLevel.ELEVATED,
+                nearestReserveName = "Muthurajawela Sanctuary",
+                nearestReserveDistanceKm = 0.9
+            )
         )
     )
 

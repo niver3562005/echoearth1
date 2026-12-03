@@ -1,20 +1,20 @@
-# EchoEarth
+# EchoEarth (`echoearth-v2.0`)
 
-> **"Listen to the environment. Understand its changes. Protect what matters."**
+> **"Listen to the Environment. Understand Its Changes. Protect What Matters."**
 
-**EchoEarth** is a cross-platform, AI-powered environmental intelligence suite built for Sri Lanka. It runs natively on **Android** (phones, foldables, tablets, and ChromeOS), across **Windows, macOS, Linux, iOS, and iPadOS** via a **React + TypeScript + Leaflet Progressive Web App (PWA)**, and on any server or external GIS integration via a **Python FastAPI + Docker REST API**. Communities and conservation volunteers can submit field observations using photographs, audio recordings, multilingual text (English, Sinhala, and Tamil), and GPS coordinates—analyzed by Google Gemini into structured reports under strict Responsible AI guardrails and mandatory human verification.
+**EchoEarth** is a cross-platform, AI-powered Environmental Intelligence Platform built for Sri Lanka. It runs natively on **Android** (phones, foldables, tablets, and ChromeOS), across **Windows, macOS, Linux, iOS, and iPadOS** via a **React + TypeScript + Tailwind + Leaflet Progressive Web App (PWA)**, and on any server or GIS workflow via a **Python FastAPI + Docker REST API**. Communities, researchers, and field reviewers can submit environmental observations using photographs, audio recordings, multilingual text (**English, Sinhala, and Tamil**), and GPS coordinates—processed through a multi-stage Environmental Intelligence Pipeline under strict Responsible AI guardrails and mandatory human verification.
 
 ---
 
 ## Table of Contents
 
 - [Cross-Platform Software Targets](#cross-platform-software-targets)
-- [Core Capabilities](#core-capabilities)
+- [EchoEarth Environmental Intelligence Engine (`echoearth-v2.0`)](#echoearth-environmental-intelligence-engine-echoearth-v20)
+- [Web UI/UX Architecture (`web/`)](#web-uiux-architecture-web)
 - [AI Categories & Responsible AI Guardrails](#ai-categories--responsible-ai-guardrails)
-- [Architecture & Project Structure](#architecture--project-structure)
+- [Project Structure](#project-structure)
 - [Firestore Data Model & Security Rules](#firestore-data-model--security-rules)
-- [Technology Stack](#technology-stack)
-- [Sri Lanka Protected Corridors](#sri-lanka-protected-corridors)
+- [Sri Lanka Conservation Registry](#sri-lanka-conservation-registry)
 - [Setup & Running Locally](#setup--running-locally)
 - [Automated Test Suite](#automated-test-suite)
 
@@ -24,47 +24,69 @@
 
 | Target | Directory | Supported Platforms | Key Highlights |
 | --- | --- | --- | --- |
-| **Native Mobile & Large-Screen App** | `app/` | Android phones, foldables, tablets, ChromeOS | Jetpack Compose M3, Firebase AI Logic, Google Sign-In (`CredentialManager`), Fused GPS, M4A audio recorder, adaptive `NavigationRail` / `NavigationBar`, `resizeableActivity` support |
-| **Universal Web Client & PWA** | `web/` | Windows, macOS, Linux, iOS, iPadOS, Android browsers | React + TypeScript + Vite + Tailwind CSS + Leaflet/OpenStreetMap dark map, browser GPS fallback, `MediaRecorder` audio capture, installable `manifest.webmanifest` |
-| **Cross-OS Backend REST API** | `backend/` | Linux, macOS, Windows, Docker, Cloud Run / Fly.io | FastAPI + Pydantic v2 + official `google-genai` (`gemini-2.5-flash`) REST endpoints (`/api/analyze`, `/api/memory/detect`, `/api/memory/synthesize`, `/api/corridors`) |
+| **Native Mobile & Large-Screen App** | `app/` | Android phones, foldables, tablets, ChromeOS | Jetpack Compose M3, Firebase AI Logic (`gemini-3.8-flash`), Google Sign-In (`CredentialManager`), Fused GPS, M4A audio recorder, Stage 1–5 Intelligence Engine, adaptive `NavigationRail` / `NavigationBar` |
+| **Web Intelligence Console & PWA** | `web/` | Windows, macOS, Linux, iOS, iPadOS, Android browsers | Midnight-Green (`#101B19`) dark-first UI, `Inter` / `Manrope` / `JetBrains Mono` typography, interactive Leaflet + OpenStreetMap spatial map with clustering & heatmap layers, interactive Before/After Change Detection Studio, Web Audio live meter |
+| **Cross-OS Backend REST API** | `backend/` | Linux, macOS, Windows, Docker, Cloud Run / Fly.io | FastAPI + Pydantic v2 + `google-genai` (`gemini-2.5-flash`) + zero-dependency Stage 1–4 intelligence core (`/api/health`, `/api/corridors`, `/api/analyze`, `/api/change-detect`, `/api/memory/detect`, `/api/risk/hotspots`, `/api/memory/synthesize`, `/api/observations/{id}/review`, `/api/observations/{id}/correction`) |
 
 ---
 
-## Core Capabilities
+## EchoEarth Environmental Intelligence Engine (`echoearth-v2.0`)
 
-### 1. Sustainability Dashboard & Protected Corridor Watchlist
-- **Live Telemetry KPIs:** Tracks total observations, category distributions, pending human reviews, and detected recurring patterns.
-- **Measurable Conservation Impact Panel:** Calculates observations within a **10 km buffer** of Sri Lankan protected reserves, **Human Verification Rate (%)** via a semi-circular arc gauge, **Multimodal Proof Coverage (%)** (photo/audio + GPS), and active conservation corridors.
-- **7-Day Activity Cadence Chart:** Dual-glow telemetry spline chart displaying daily submission trends across monitored corridors.
-- **Protected Corridor Watchlist:** Interactive horizontal cards with circular verification progress rings for filtering observations by nearby protected zone.
-- **Field Responder Actions:** Export and share formatted Conservation Briefs (`ACTION_SEND`), open report coordinates directly in Maps (`geo:` intent), and log human reviewer field notes before verifying or requesting additional evidence.
+Instead of sending raw inputs to a single uncalibrated prompt, EchoEarth executes a structured 5-stage pipeline across Android, Web, and FastAPI:
 
-### 2. Multimodal Observation Submission
-- **Photo Evidence:** Zero-permission photo selection via Android Photo Picker (`PickVisualMedia`), downscaled and encoded cleanly for multimodal Gemini analysis and thumbnail storage.
-- **Live Audio Recording & File Upload:** Capture ambient sound (`.m4a` AAC) with a real-time **24-bar hardware microphone waveform visualizer** or upload existing audio files (up to 18 MB).
-- **Trilingual Support:** Supports **English (EN)**, **Sinhala (SI)**, and **Tamil (TA)** field descriptions, plus 5 quick Sri Lanka corridor field scenarios for end-to-end validation.
-- **GPS Location & Manual Fallback:** Captures device GPS via Google Play Services Fused Location Provider with graceful manual Sri Lanka corridor selection when GPS or permissions are unavailable.
-- **Resilient Manual Fallback:** If Gemini analysis fails or times out, users can still preserve their field evidence as a `MANUAL_FALLBACK` record pending human review.
+```text
+INPUT EVIDENCE: Photo + Audio + Multilingual Text (EN/SI/TA) + GPS + Timestamp
+   │
+   ▼
+Stage 1 — Deterministic Evidence Processing
+   • Photo width/height, lighting (mean brightness 0–255), blur/dark flags
+   • Audio attachment validation & normalized 16-band energy envelope bars
+   • GPS validation & district fallback
+   │
+   ▼
+Stage 2 — Multimodal Environmental Analysis (Gemini JSON Schema)
+   • Structured findings separated by modality (image_findings, audio_findings, text_findings)
+   • Standard 5-category non-accusatory taxonomy
+   │
+   ├──▶ Stage 3A — Sri Lanka Conservation Context Engine
+   │      • 8 protected ecological corridors with core (5 km) & peripheral (10 km) buffer lookup
+   │      • Contextual guidance without accusing protected-area violations
+   │
+   └──▶ Stage 3B — Spatial-Temporal Memory & Predictive Risk Indicators
+          • 5.0 km Haversine / 14-day sliding window pattern clustering
+          • Latest-7d vs prior-7d corridor cadence anomaly (`HIGH_REVIEW_PRIORITY`, `ELEVATED_WATCH`, `BASELINE`)
+          • Priority scoring for human review queues (`CONTRADICTORY`, low quality/confidence)
+   │
+   ▼
+Stage 4 — Multimodal Evidence Fusion & Calibration
+   • Checks cross-modality consistency (`SUPPORTED`, `SINGLE_MODALITY`, `INSUFFICIENT_EVIDENCE`, `CONTRADICTORY`)
+   • Separates AI confidence (0–100) from objective Evidence Quality Score (0–100, `HIGH`/`MODERATE`/`LOW`/`INSUFFICIENT`)
+   • Caps confidence automatically when media contradicts claims or is dark/blurry
+   │
+   ▼
+Stage 5 — Mandatory Human Review & Active Learning Gate
+   • Append-only `/reviewCorrections` ledger tracks reviewer category corrections
+   • `eligibleForActiveLearning` is strictly gated on `reviewStatus == HUMAN_VERIFIED`
+```
 
-### 3. Gemini Multimodal Intelligence & Trilingual Synthesis
-- **Structured JSON Classification:** Uses Firebase AI Logic (`Firebase.ai.generativeModel("gemini-3.8-flash")`) with strict `Schema.obj` output returning:
-  - `title`, `category`, `summary`, `evidence_description`
-  - `potential_environmental_concern`, `confidence` (`0–100`)
-  - `limitations`, `requires_human_review`, `suggested_next_step`
-- **Cross-Report Pattern Briefs:** Generates structured corridor assessments, measurable conservation outcomes, uncertainty notes, and shareable **English, Sinhala, and Tamil** community advisories for detected recurring patterns.
+Additional specialized module:
+- **Before-and-After Photo Change Detection (`/api/change-detect` & client ExG engine):** Compares older baseline and newer follow-up photographs using Excess-Green (`ExG`) canopy index delta, luma shift, grid structural diff (%), and Gemini visual comparison—explicitly isolating lighting, weather, and camera-angle confounders.
 
-### 4. Interactive Sri Lanka Intelligence Map
-- **Clustered Geospatial Canvas:** Pinch-to-zoom and pan across Sri Lanka (`5.85°N–9.90°N`, `79.45°E–81.95°E`) with category-colored pins and automatic screen-space clustering.
-- **Protected Reserve Rings & Corridor Focus:** Displays dashed sanctuary rings for Sri Lanka's conservation zones with one-tap focus chips (`All Island`, `Sinharaja`, `Knuckles`, `Muthurajawela`, `Bundala`, `Horton Plains`).
-- **Pattern & Date Filtering:** Filter by observation category or date window (`All Dates`, `Today`, `Last 7 Days`), inspect concentric teal recurring-pattern halos, and overlay live device GPS coordinates.
+---
 
-### 5. Environmental Memory Engine
-- **Spatial-Temporal Correlation:** Automatically compares live Firestore observations by Haversine distance (`<= 5.0 km`), category alignment, and time window (`<= 14 days`) to surface recurring hotspot patterns linked back to every supporting report.
-- **Non-Accusatory Framing:** Clearly labels detected patterns as AI-assisted spatial-temporal hypotheses requiring human verification.
+## Web UI/UX Architecture (`web/`)
 
-### 6. Evidence & Verification Centre
-- **Strict Live vs. Sample Separation:** Visually distinguishes `LIVE GEMINI` records from `CONTROLLED SAMPLE` baselines and never fabricates API results.
-- **Audit Trail & 5-Stage Replay:** Displays model identifier, request/response ISO timestamps, latency (ms), payload modalities, raw JSON responses, an 8-point live pipeline verification matrix, and an interactive **5-Stage Evidence Journey** dialog.
+Designed with a deep midnight-green scientific interface (`#101B19` primary, `#172522` secondary, `#1D2C28` cards, `#253630` elevated surfaces, `#78A88A` forest accent, `#A6D6B5` soft mint, `#D9A65A` warm amber, `#F0F4EF` primary text, `#A0B1A7` secondary text, `#31433B` borders) and `Manrope` / `Inter` / `JetBrains Mono` typography:
+
+- **7 Dedicated Pages:**
+  1. `Overview` — KPI metrics, 7-day interactive SVG telemetry trend, category distribution donut, recent observations, and corridor highlights.
+  2. `Environmental Map` — Interactive Leaflet + OpenStreetMap spatial view with site/district/reserve search, category/status/date filters, reserve boundary rings, marker clustering, activity density heatmap, and slide-over detail drawer.
+  3. `Submit Observation` — Photo quality pre-checker, live Web Audio recorder + uploader, English/Sinhala/Tamil selector, click-to-pin GPS picker, staged pipeline progress loader, and Manual Fallback option.
+  4. `Environmental Memory` — 5 km / 14-day spatial-temporal clusters, predictive corridor risk indicators, known-coordinate cluster probe, and on-demand EN/SI/TA community brief synthesis.
+  5. `Intelligence Centre` — 6-node pipeline visualizer, Multimodal Evidence Fusion inspector, interactive Before/After Photo Change Detection Studio, Conservation Registry browser, and Acoustic Energy Envelope viewer.
+  6. `Evidence Centre` — Transparent audit log separating `LIVE_GEMINI` calls from `CONTROLLED_SAMPLE` fixtures, showing latencies, raw JSON payloads, and validation gate results.
+  7. `Review Queue` — Priority-sorted human verification workbench with before/after category audit trail and `HUMAN_VERIFIED` Active Learning eligibility indicator.
+- **16+ Modular Components:** `AppSidebar` (with custom Globe+Leaf SVG brand mark), `TopNavigation`, `PageHeader`, `MetricCard`, `ObservationCard`, `StatusIndicator`, `DashboardCharts`, `EvidenceUploader`, `AudioRecorder`, `LocationPicker`, `EnvironmentalMap`, `PatternCard`, `IntelligenceModuleCard`, `EvidenceViewer`, `ReviewPanel`, `EmptyState`, and `LoadingState` (plus responsive mobile drawer and bottom quick-navigation bar).
 
 ---
 
@@ -80,83 +102,69 @@
 | `other_environmental_observation` | Other Environmental Observation |
 
 ### Mandatory Responsible AI Invariants
-1. **No AI Accusations:** Never declares illegal activity (such as illegal logging or poaching) from AI analysis alone.
-2. **Species Humility:** Never asserts an exact wildlife species unless visual or acoustic evidence clearly supports it; states uncertainty otherwise.
-3. **Mandatory Human Review:** `requiresHumanReview` is enforced to `true` in code regardless of model output. Once marked `HUMAN_VERIFIED`, live Firestore records become immutable to preserve audit integrity.
-4. **Transparent Limitations:** Every report and memory pattern explicitly surfaces confidence scores, evidence limitations, and plausible benign explanations.
-5. **Zero Fabricated Telemetry:** Live Gemini failures and incomplete responses are authentically recorded in `evidenceLogs` (`FAILED` / `INCOMPLETE`).
+1. **No AI Accusations:** Never declares illegal activity (e.g., illegal logging or poaching) from AI analysis alone.
+2. **Species Humility:** Never asserts an exact wildlife species with certainty without corroborating visual/acoustic evidence.
+3. **Mandatory Human Review:** `requires_human_review` is hard-enforced to `true` across Android, Backend, and Web. Once marked `HUMAN_VERIFIED`, Firestore live observations become immutable.
+4. **Confidence vs. Evidence Quality:** Objective media quality (`evidenceQualityScore`) is tracked independently from model classification confidence (`confidencePercent`), and contradictions automatically calibrate confidence downward.
+5. **Zero Fabricated Telemetry:** `LIVE_GEMINI` is strictly separated from `CONTROLLED_SAMPLE` baselines; offline states and API failures are surfaced authentically.
+6. **EN / SI / TA Only:** Supports **English**, **Sinhala**, and **Tamil** strictly (no Tanglish).
 
 ---
 
-## Architecture & Project Structure
-
-EchoEarth combines a native **Android MVVM + Clean Repository** app, a **FastAPI REST backend**, and a **React + Vite + Leaflet Web PWA** sharing a unified Firestore schema, Sri Lanka Conservation Registry, and Responsible AI contract.
+## Project Structure
 
 ```text
 .
-├── app/src/main/                            # Native Android (Phones, Foldables, Tablets, ChromeOS)
-│   ├── AndroidManifest.xml                  # Least-privilege permissions & optional GPS/mic features
-│   ├── res/                                 # Drawables, bundled fonts, adaptive icons, strings
-│   └── java/com/example/
-│       ├── MainActivity.kt                  # App Check init, edge-to-edge & Google auth gate
-│       ├── core/                            # CredentialManager Auth, App Check, Media & GPS helpers
-│       ├── data/                            # Gemini analyzer, trilingual synthesizer, Registry, Memory Engine
-│       └── ui/                              # Adaptive Compose M3 screens, telemetry charts & sheets
-├── app/src/test/java/com/example/           # 16 JVM + Robolectric unit & Compose UI tests
-├── backend/                                 # Cross-OS Python FastAPI + Gemini REST Service
+├── app/src/main/java/com/example/
+│   ├── MainActivity.kt                      # Edge-to-edge shell, App Check, Google CredentialManager
+│   ├── core/                                # Auth, media/GPS helpers, conservation brief formatter
+│   ├── data/
+│   │   ├── ai/                              # GeminiEnvironmentalAnalyzer & GeminiMemorySynthesizer
+│   │   ├── conservation/                    # SriLankaConservationRegistry (8 reserves)
+│   │   ├── intelligence/                    # Stage 1–4 engine + ChangeDetectionService
+│   │   ├── memory/                          # EnvironmentalMemoryEngine (5 km / 14-day clustering)
+│   │   ├── model/                           # echoearth-v2.0 domain & breakdown models
+│   │   └── repository/                      # Firestore repository + controlled baseline fixtures
+│   └── ui/                                  # Jetpack Compose M3 adaptive screens & components
+├── app/src/test/java/com/example/           # 20 JVM + Robolectric unit & Compose tests
+├── backend/
 │   ├── app/
-│   │   ├── main.py                          # /api/health, /api/corridors, /api/analyze, /api/memory/*
-│   │   ├── models.py                        # Pydantic v2 schemas aligned with firebase-blueprint.json
-│   │   ├── conservation.py                  # 8 protected zones, Haversine, JSON sanitizer & clustering
-│   │   └── gemini_service.py                # google-genai multimodal analysis & EN/SI/TA brief synthesis
-│   ├── tests/test_conservation_and_ai.py    # 6 backend unit tests (unittest / pytest compatible)
-│   ├── Dockerfile                           # Portable container deployment
-│   └── requirements.txt & .env.example
-├── web/                                     # Universal React + TypeScript + Leaflet Web PWA
-│   ├── public/                              # manifest.webmanifest & echoearth-icon.svg
+│   │   ├── main.py                          # FastAPI REST endpoints (/api/analyze, /api/change-detect, /api/risk/*, ...)
+│   │   ├── models.py                        # Pydantic v2 echoearth-v2.0 contracts
+│   │   ├── conservation.py                  # Registry, Haversine, JSON sanitizer & pattern clustering
+│   │   ├── intelligence.py                  # Pure-Python Stage 1–4 fusion, risk & Active Learning engine
+│   │   └── gemini_service.py                # google-genai multimodal analysis, change detection & EN/SI/TA briefs
+│   ├── tests/test_conservation_and_ai.py    # 9 backend unit tests
+│   └── Dockerfile, requirements.txt, .env.example
+├── web/
+│   ├── public/                              # echoearth-icon.svg & manifest.webmanifest
 │   ├── src/
-│   │   ├── App.tsx                          # Dashboard, Submit, Live Map, Memory, Evidence & Review
-│   │   ├── components/EchoMap.tsx           # Leaflet + OpenStreetMap reserve rings & recurring halos
-│   │   ├── data/corridors.ts                # Conservation corridors & controlled baseline samples
-│   │   └── services/api.ts                  # Typed FastAPI client for live analysis & brief synthesis
-│   ├── package.json, tailwind.config.js, vite.config.ts & .env.example
-├── firebase-blueprint.json                  # Canonical Firestore entity & path schema
-├── firestore.rules                          # Zero-trust per-user Firestore security rules
-├── firestore.test.js                        # Security rule validation tests
-├── build.gradle.kts & app/build.gradle.kts  # Gradle Kotlin DSL configuration
-└── gradle/libs.versions.toml                # Centralized version catalog
+│   │   ├── components/                      # 17 UI/UX components (AppSidebar, EnvironmentalMap, ReviewPanel, ...)
+│   │   ├── pages/                           # Overview, Submit, Memory, Intelligence, Evidence, Review
+│   │   ├── data/                            # corridors.ts, intelligence.ts (client ExG diff & heuristics)
+│   │   ├── services/api.ts                  # Typed FastAPI client
+│   │   └── types.ts & App.tsx
+│   └── index.html, tailwind.config.js, package.json, .env.example
+├── firebase-blueprint.json                  # Canonical Firestore entity & subcollection schema
+├── firestore.rules                          # Zero-trust rules (observations, evidenceLogs, reviewCorrections)
+└── firestore.test.js                        # Security rule validation tests
 ```
 
 ---
 
 ## Firestore Data Model & Security Rules
 
-All live user-generated data is stored in a named Cloud Firestore database under user-scoped subcollections:
-
-- `/users/{userId}/observations/{observationId}` — Structured environmental observations, coordinates, Responsible AI metadata, optional compressed thumbnail (`<= 340 KB`), optional audio duration, and `reviewStatus` (`PENDING_HUMAN_REVIEW`, `IN_REVIEW`, `HUMAN_VERIFIED`, `NEEDS_MORE_EVIDENCE`).
-- `/users/{userId}/evidenceLogs/{reportId}` — Immutable Gemini API audit trail (`modelIdentifier`, `requestTimestampIso`, `responseTimestampIso`, `latencyMs`, `processingStatus`, `rawJsonResponse`, `rationale`, `limitations`, `errorMessage`).
-- `/users/{userId}/memoryPatterns/{patternId}` — Spatial-temporal recurring pattern records with supporting observation IDs.
-
-**Security Enforcement (`firestore.rules`):**
-- Global default-deny rule on all unmatched paths.
-- Authenticated Google Sign-In ownership check (`request.auth != null && request.auth.uid == userId`).
-- Strict field allowlists, type/length/coordinate bounds validation, and server timestamp checks.
-- Immutable `evidenceLogs` (`update` and `delete` forbidden) and immutable verified observations (`existing().reviewStatus != 'HUMAN_VERIFIED'`).
+All live user-generated data lives in the named Cloud Firestore database under user-scoped paths:
+- `/users/{userId}/observations/{observationId}` — Structured observations with `echoearth-v2.0` `evidenceQualityScore`, `multimodalConsistencyStatus`, `hotspotRiskLevel`, `nearestReserveName`, optional thumbnail (`<= 340 KB`), and `reviewStatus`.
+- `/users/{userId}/evidenceLogs/{reportId}` — Immutable Gemini API audit log (`modelIdentifier`, timestamps, `latencyMs`, `processingStatus`, `rawJsonResponse`).
+- `/users/{userId}/memoryPatterns/{patternId}` — Spatial-temporal recurring cluster records.
+- `/users/{userId}/reviewCorrections/{correctionId}` — Append-only human review and category-correction ledger; `firestore.rules` enforces `eligibleForActiveLearning == (reviewStatus == 'HUMAN_VERIFIED')`.
 
 ---
 
-## Technology Stack
+## Sri Lanka Conservation Registry
 
-- **Android App (`app/`):** Kotlin, Jetpack Compose, Material Design 3, Navigation Compose, Firebase AI Logic (`firebase-ai`), Cloud Firestore, Firebase Auth (`CredentialManager`), Firebase App Check, Coil, Play Services Location
-- **Web & Desktop PWA (`web/`):** React 18, TypeScript, Vite, Tailwind CSS, Leaflet + OpenStreetMap, Web `MediaRecorder` & Geolocation APIs, Web App Manifest
-- **Backend REST API (`backend/`):** Python 3.11+, FastAPI, Uvicorn, Pydantic v2, official Google GenAI SDK (`google-genai`, `gemini-2.5-flash`), Docker
-- **Shared Persistence & Security:** Cloud Firestore named database (`ai-studio-android-echoeart-060b93a5-8768-4567-b163-b52de5c2e230`), zero-trust `firestore.rules`, `firebase-blueprint.json`
-
----
-
-## Sri Lanka Protected Corridors
-
-`SriLankaConservationRegistry` maps incoming field coordinates against 8 key Sri Lankan ecological zones to compute reserve proximity and buffer-zone impact metrics:
+`SriLankaConservationRegistry` resolves Haversine reserve proximity across 8 curated corridors:
 1. Sinharaja Forest Reserve *(Ratnapura)*
 2. Muthurajawela Sanctuary *(Gampaha)*
 3. Knuckles Conservation Forest *(Matale)*
@@ -171,43 +179,33 @@ All live user-generated data is stored in a named Cloud Firestore database under
 ## Setup & Running Locally
 
 ### A. Native Android App (`app/`)
-- **Prerequisites:** Android Studio (Android SDK `compileSdk 36`, `minSdk 24`, JDK 11+) and a configured Firebase project (Google Auth, Firestore, App Check, Firebase AI Logic).
-1. Place `app/google-services.json` and confirm `app/src/main/res/values/firebase_applet_config.xml`.
-2. Deploy rules:
-   ```bash
-   firebase deploy --only firestore:rules
-   ```
-3. Build and test:
-   ```bash
-   gradle assembleDebug
-   gradle :app:testDebugUnitTest
-   ```
+```bash
+gradle assembleDebug
+gradle :app:testDebugUnitTest
+```
 
 ### B. Cross-OS FastAPI Backend (`backend/`)
-- **Prerequisites:** Python 3.11+ (or Docker) and a `GEMINI_API_KEY` stored in environment variables.
 ```bash
 cd backend
-cp .env.example .env   # Add GEMINI_API_KEY
+cp .env.example .env   # Set GEMINI_API_KEY
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
-Or run via Docker:
-```bash
-docker build -t echoearth-api ./backend
-docker run -p 8000:8000 --env-file backend/.env echoearth-api
-```
-Run backend unit tests from repository root:
+Run backend tests from repository root:
 ```bash
 PYTHONPATH=backend python3 -m unittest discover -s backend/tests -v
 ```
 
-### C. Universal Web & PWA Client (`web/`)
-- **Prerequisites:** Node.js 18+ and npm.
+### C. Web Intelligence Console & PWA (`web/`)
 ```bash
 cd web
-cp .env.example .env   # Point VITE_API_BASE_URL to your FastAPI server (default http://localhost:8000)
+cp .env.example .env   # Set VITE_API_BASE_URL (default http://localhost:8000)
 npm install
 npm run dev
+```
+Production build verification:
+```bash
+npm --prefix web run build
 ```
 
 ---
@@ -216,8 +214,8 @@ npm run dev
 
 | Test Suite | Scope | Status |
 | --- | --- | --- |
-| Android `EchoEarthCoreTests` (10 tests) | Gemini JSON schema validation, unknown-category & malformed-JSON handling, mandatory human-review enforcement, 5 km / 14-day Memory Engine clustering & single-report guard, Conservation Registry distance lookup, Conservation Brief export, GPS district fallback, Trilingual EN/SI/TA synthesis parsing | **10/10 Passed** |
-| Android `ExampleRobolectricTest` (5 tests) | App context verification, `ObservationCard` origin badge & click interaction, `ObservationDetailSheet` human-review callback, immutable verification lock state, `AuthScreen` Google Sign-In affordance | **5/5 Passed** |
-| Android `ExampleUnitTest` (1 test) | Baseline JVM unit assertion | **1/1 Passed** |
-| Backend `test_conservation_and_ai.py` (6 tests) | `sanitize_gemini_json` human-review enforcement & fallback category, malformed JSON error handling, Haversine & `nearest_reserve`, 5 km / 14-day Memory Engine clustering, single-report non-fabrication | **6/6 Passed** |
-| Web PWA (`tsc && vite build`) | Strict TypeScript type-check & production Vite bundle (`web/`) | **Passed** |
+| Android `EchoEarthCoreTests` (14 tests) | Gemini JSON schema validation, unknown-category & malformed-JSON handling, mandatory human review, 5 km / 14-day clustering, single-report guard, Conservation Registry, Stage 1 brightness/audio bars, Stage 4 contradiction & confidence calibration, corridor cadence anomaly, ExG photo diff | **14/14 Passed** |
+| Android `ExampleRobolectricTest` (5 tests) | App context verification, `ObservationCard` origin badge & click, `ObservationDetailSheet` human review callback, verified lock state, `AuthScreen` Google Sign-In | **5/5 Passed** |
+| Android `ExampleUnitTest` (1 test) | Baseline JVM assertion | **1/1 Passed** |
+| Backend `test_conservation_and_ai.py` (9 tests) | Sanitization & human-review enforcement, malformed JSON handling, conservation buffer context, 5 km / 14-day clustering, Stage 1+4 contradiction gating, corridor anomaly & Active Learning gating, before/after image pair precheck | **9/9 Passed** |
+| Web Frontend (`tsc && vite build`) | Strict TypeScript compilation & Vite production bundle (`web/`) | **Passed** |

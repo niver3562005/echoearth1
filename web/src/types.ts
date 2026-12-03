@@ -9,9 +9,36 @@ export type ReviewStatus =
   | "PENDING_HUMAN_REVIEW"
   | "IN_REVIEW"
   | "HUMAN_VERIFIED"
-  | "NEEDS_MORE_EVIDENCE";
+  | "NEEDS_MORE_EVIDENCE"
+  | "DISMISSED";
 
 export type DataOrigin = "LIVE_GEMINI" | "CONTROLLED_SAMPLE" | "MANUAL_FALLBACK";
+
+export type EvidenceQualityRating = "HIGH" | "MODERATE" | "LOW" | "INSUFFICIENT";
+
+export type MultimodalConsistencyStatus =
+  | "SUPPORTED"
+  | "PARTIALLY_SUPPORTED"
+  | "CONTRADICTORY"
+  | "SINGLE_MODALITY";
+
+export type HotspotRiskLevel = "BASELINE" | "ELEVATED" | "HIGH_REVIEW_PRIORITY";
+
+export interface IntelligenceBreakdown {
+  schemaVersion: string;
+  evidenceQualityScore: number;
+  evidenceQualityRating: EvidenceQualityRating;
+  multimodalConsistencyStatus: MultimodalConsistencyStatus;
+  multimodalConflicts: string[];
+  imageFindings: string[];
+  audioFindings: string[];
+  textFindings: string[];
+  acousticEnergyBars: number[];
+  hotspotRiskLevel: HotspotRiskLevel;
+  nearestReserveName: string;
+  nearestReserveDistanceKm: number;
+  pipelineStagesExecuted: string[];
+}
 
 export interface ObservationRecord {
   id: string;
@@ -34,24 +61,33 @@ export interface ObservationRecord {
   dataOrigin: DataOrigin;
   hasPhoto: boolean;
   hasAudio: boolean;
+  audioDurationSec?: number;
+  photoPreviewUrl?: string;
+  audioPreviewUrl?: string;
   reviewerNote?: string;
+  dismissReason?: string;
+  intelligence: IntelligenceBreakdown;
 }
 
 export interface EvidenceLogRecord {
   reportId: string;
   observationId: string;
   modelIdentifier: string;
+  schemaVersion: string;
   requestTimestampIso: string;
   responseTimestampIso: string;
   latencyMs: number;
-  status: "SUCCESS" | "FAILED" | "INCOMPLETE" | "CONTROLLED_BASELINE";
+  status: "SUCCESS" | "FAILED" | "INCOMPLETE" | "CONTROLLED_BASELINE" | "SKIPPED_TEST";
   category: ObservationCategory;
   confidencePercent: number;
+  evidenceQualityScore: number;
+  multimodalStatus: MultimodalConsistencyStatus;
   rawJsonResponse: string;
   rationale: string;
   limitations: string;
   hasPhotoPayload: boolean;
   hasAudioPayload: boolean;
+  validationResult: string;
   errorMessage?: string;
   dataOrigin: DataOrigin;
 }
@@ -66,7 +102,63 @@ export interface RecurringPattern {
   confidenceLabel: string;
   summary: string;
   supportingObservationIds: string[];
+  reviewStatus: ReviewStatus;
   dataOrigin: DataOrigin;
+}
+
+export interface HotspotRiskIndicator {
+  corridorName: string;
+  designation: string;
+  riskLevel: HotspotRiskLevel;
+  recent7dCount: number;
+  previous7dCount: number;
+  frequencyDeltaLabel: string;
+  supportingObservationIds: string[];
+  rationale: string;
+  advisoryDisclaimer: string;
+}
+
+export interface ChangeDetectionReport {
+  siteContext: string;
+  modelIdentifier: string;
+  schemaVersion: string;
+  vegetationChangeSummary: string;
+  waterOrLandCoverChange: string;
+  lightingWeatherCameraConfounders: string;
+  changeSignificance: string;
+  limitations: string;
+  beforeDimensions: string;
+  afterDimensions: string;
+  greenCanopyIndexDelta: number;
+  brightnessDelta: number;
+  structuralChangePercent: number;
+  latencyMs: number;
+  isLiveGemini: boolean;
+  requiresHumanReview: boolean;
+}
+
+export interface ReviewCorrectionRecord {
+  id: string;
+  observationId: string;
+  originalCategory: ObservationCategory;
+  correctedCategory: ObservationCategory;
+  reviewStatus: ReviewStatus;
+  reviewerNote: string;
+  evidenceQualityScore: number;
+  eligibleForActiveLearning: boolean;
+  modelIdentifier: string;
+  schemaVersion: string;
+  recordedAtIso: string;
+}
+
+export interface AuditHistoryEntry {
+  id: string;
+  observationId: string;
+  action: string;
+  fromStatus: ReviewStatus;
+  toStatus: ReviewStatus;
+  note: string;
+  timestampIso: string;
 }
 
 export interface TrilingualBrief {
@@ -82,26 +174,31 @@ export interface TrilingualBrief {
 
 export const CATEGORY_META: Record<
   ObservationCategory,
-  { label: string; color: string }
+  { label: string; shortLabel: string; color: string }
 > = {
   possible_construction_machinery: {
     label: "Possible Construction / Machinery",
-    color: "#F59E0B"
+    shortLabel: "Machinery",
+    color: "#D9A65A"
   },
   possible_vegetation_disturbance: {
     label: "Possible Vegetation Disturbance",
-    color: "#F87171"
+    shortLabel: "Vegetation",
+    color: "#D9786C"
   },
   wildlife_bird_observation: {
     label: "Wildlife & Bird Observation",
-    color: "#22C55E"
+    shortLabel: "Wildlife",
+    color: "#78A88A"
   },
   unusual_environmental_noise: {
     label: "Unusual Environmental Noise",
-    color: "#2DD4BF"
+    shortLabel: "Acoustics",
+    color: "#A6D6B5"
   },
   other_environmental_observation: {
     label: "Other Environmental Observation",
-    color: "#38BDF8"
+    shortLabel: "Other",
+    color: "#6CA6B8"
   }
 };

@@ -2,7 +2,61 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html,
+  body {
+    background-color: #101b19;
+    color: #f0f4ef;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: "Manrope", "Inter", system-ui, sans-serif;
+  }
+}
+
 .leaflet-container {
-  background: #090d0c;
-  font-family: inherit;
+  background: #101b19;
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+.leaflet-control-attribution {
+  background: rgba(16, 27, 25, 0.8) !important;
+  color: #a0b1a7 !important;
+  font-size: 10px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #78a88a !important;
+}
+
+.leaflet-bar a {
+  background-color: #1d2c28 !important;
+  color: #f0f4ef !important;
+  border-color: #31433b !important;
+}
+
+.leaflet-bar a:hover {
+  background-color: #253630 !important;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #101b19;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #31433b;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #78a88a;
 }

@@ -12,6 +12,11 @@ export interface ProtectedZone {
   longitude: number;
   siteName: string;
   district: string;
+  coreBufferKm: number;
+  peripheralBufferKm: number;
+  habitatSummary: string;
+  ecologicalSensitivities: string[];
+  reportingGuidance: string;
 }
 
 export const SRI_LANKA_PROTECTED_ZONES: ProtectedZone[] = [
@@ -21,7 +26,18 @@ export const SRI_LANKA_PROTECTED_ZONES: ProtectedZone[] = [
     latitude: 6.4052,
     longitude: 80.4188,
     siteName: "Sinharaja Kudawa",
-    district: "Ratnapura"
+    district: "Ratnapura",
+    coreBufferKm: 5.0,
+    peripheralBufferKm: 10.0,
+    habitatSummary:
+      "Lowland wet evergreen dipterocarp rainforest with high endemic bird and amphibian richness.",
+    ecologicalSensitivities: [
+      "Headwater stream catchments",
+      "Endemic understory flora",
+      "Canopy edge disturbance"
+    ],
+    reportingGuidance:
+      "Confirm whether trail-edge acoustics reflect permitted agricultural maintenance before escalating."
   },
   {
     name: "Muthurajawela Sanctuary",
@@ -29,7 +45,18 @@ export const SRI_LANKA_PROTECTED_ZONES: ProtectedZone[] = [
     latitude: 7.0684,
     longitude: 79.8542,
     siteName: "Muthurajawela",
-    district: "Gampaha"
+    district: "Gampaha",
+    coreBufferKm: 5.0,
+    peripheralBufferKm: 10.0,
+    habitatSummary:
+      "Estuarine mangrove and peat-swamp wetland critical for flood attenuation and migratory waders.",
+    ecologicalSensitivities: [
+      "Mangrove root buffers",
+      "Brackish tidal flow",
+      "Foraging wading bird roosts"
+    ],
+    reportingGuidance:
+      "Cross-check shoreline or reed compression against municipal drainage schedules."
   },
   {
     name: "Knuckles Conservation Forest",
@@ -37,7 +64,18 @@ export const SRI_LANKA_PROTECTED_ZONES: ProtectedZone[] = [
     latitude: 7.4621,
     longitude: 80.785,
     siteName: "Knuckles Ridge",
-    district: "Matale"
+    district: "Matale",
+    coreBufferKm: 5.0,
+    peripheralBufferKm: 10.0,
+    habitatSummary:
+      "Montane cloud forest massif regulating Mahaweli tributaries and cardamom-agroforestry boundaries.",
+    ecologicalSensitivities: [
+      "Steep ridge erosion gullies",
+      "Cloud-forest bryophyte cover",
+      "Stream headwaters"
+    ],
+    reportingGuidance:
+      "Check baseline land-use permits along ridge estate margins during volunteer review."
   },
   {
     name: "Bundala National Park",
@@ -45,7 +83,18 @@ export const SRI_LANKA_PROTECTED_ZONES: ProtectedZone[] = [
     latitude: 6.1972,
     longitude: 81.2094,
     siteName: "Bundala",
-    district: "Hambantota"
+    district: "Hambantota",
+    coreBufferKm: 5.0,
+    peripheralBufferKm: 10.0,
+    habitatSummary:
+      "Coastal lagoons, dunes, and scrub supporting wintering shorebirds and estuarine fisheries.",
+    ecologicalSensitivities: [
+      "Lagoon salinity balance",
+      "Nocturnal shorebird nesting zones",
+      "Coastal bund integrity"
+    ],
+    reportingGuidance:
+      "Account for wind and nocturnal insect chorus when inspecting coastal acoustic recordings."
   },
   {
     name: "Horton Plains National Park",
@@ -53,7 +102,18 @@ export const SRI_LANKA_PROTECTED_ZONES: ProtectedZone[] = [
     latitude: 6.8096,
     longitude: 80.8024,
     siteName: "Horton Plains",
-    district: "Nuwara Eliya"
+    district: "Nuwara Eliya",
+    coreBufferKm: 5.0,
+    peripheralBufferKm: 10.0,
+    habitatSummary:
+      "High-altitude montane grassland and cloud-forest plateau feeding major island river basins.",
+    ecologicalSensitivities: [
+      "Stream turbidity & silt load",
+      "Montane turf regeneration",
+      "Frost-tolerant endemic flora"
+    ],
+    reportingGuidance:
+      "Pair dry-weather stream turbidity reports with upstream rainfall and bank-slip checks."
   },
   {
     name: "Udawalawe Elephant Corridor",
@@ -61,7 +121,18 @@ export const SRI_LANKA_PROTECTED_ZONES: ProtectedZone[] = [
     latitude: 6.4389,
     longitude: 80.8886,
     siteName: "Udawalawe",
-    district: "Monaragala / Ratnapura"
+    district: "Monaragala / Ratnapura",
+    coreBufferKm: 5.0,
+    peripheralBufferKm: 10.0,
+    habitatSummary:
+      "Dry-zone grassland and reservoir catchment sustaining seasonal elephant movement corridors.",
+    ecologicalSensitivities: [
+      "Corridor transit visibility",
+      "Reservoir shoreline scrub",
+      "Human-wildlife boundary alerts"
+    ],
+    reportingGuidance:
+      "Share verified wildlife corridor notes calmly without disclosing exact sensitive nesting points publicly."
   },
   {
     name: "Wilpattu Forest Complex",
@@ -69,7 +140,18 @@ export const SRI_LANKA_PROTECTED_ZONES: ProtectedZone[] = [
     latitude: 8.4567,
     longitude: 80.0253,
     siteName: "Wilpattu",
-    district: "Anuradhapura"
+    district: "Anuradhapura",
+    coreBufferKm: 5.0,
+    peripheralBufferKm: 10.0,
+    habitatSummary:
+      "Natural sand-rimmed villu lakes embedded in dry-zone monsoon forest.",
+    ecologicalSensitivities: [
+      "Villu seasonal water levels",
+      "Dry-forest clearing edges",
+      "Perimeter road acoustics"
+    ],
+    reportingGuidance:
+      "Separate public road transit acoustics from off-trail boundary sound reports during review."
   },
   {
     name: "Colombo Urban Canal Basin",
@@ -77,7 +159,18 @@ export const SRI_LANKA_PROTECTED_ZONES: ProtectedZone[] = [
     latitude: 6.9271,
     longitude: 79.8612,
     siteName: "Colombo Wetlands",
-    district: "Colombo"
+    district: "Colombo",
+    coreBufferKm: 4.0,
+    peripheralBufferKm: 8.0,
+    habitatSummary:
+      "Ramsar-recognized urban marsh and canal network protecting Colombo from monsoon flooding.",
+    ecologicalSensitivities: [
+      "Stormwater canal turbidity",
+      "Urban wetland reedbeds",
+      "Fill and drainage flow"
+    ],
+    reportingGuidance:
+      "Compare canal visual turbidity against recent upstream storm surges or authorized dredging."
   }
 ];
 
@@ -116,20 +209,25 @@ function categoriesRelated(a: ObservationCategory, b: ObservationCategory): bool
   return pair.includes(a) && pair.includes(b);
 }
 
-export function detectLivePatterns(observations: ObservationRecord[]): RecurringPattern[] {
-  const live = observations.filter((o) => o.dataOrigin !== "CONTROLLED_SAMPLE");
-  if (live.length < 2) return [];
+export function detectLivePatterns(
+  observations: ObservationRecord[],
+  includeControlledFallback = false
+): RecurringPattern[] {
+  const pool = includeControlledFallback
+    ? observations
+    : observations.filter((o) => o.dataOrigin !== "CONTROLLED_SAMPLE");
+  if (pool.length < 2) return [];
   const visited = new Set<string>();
   const patterns: RecurringPattern[] = [];
   const windowMs = 14 * 86_400_000;
 
-  for (let i = 0; i < live.length; i++) {
-    const seed = live[i];
+  for (let i = 0; i < pool.length; i++) {
+    const seed = pool[i];
     if (visited.has(seed.id)) continue;
     const cluster = [seed];
-    for (let j = 0; j < live.length; j++) {
+    for (let j = 0; j < pool.length; j++) {
       if (i === j) continue;
-      const cand = live[j];
+      const cand = pool[j];
       if (visited.has(cand.id)) continue;
       const dist = haversineKm(seed.latitude, seed.longitude, cand.latitude, cand.longitude);
       const dt = Math.abs(seed.createdEpochMs - cand.createdEpochMs);
@@ -156,6 +254,7 @@ export function detectLivePatterns(observations: ObservationRecord[]): Recurring
             : "Moderate spatial-temporal link · Requires human verification",
         summary: `${cluster.length} nearby observations within ${Math.round(maxD * 10) / 10} km. AI-assisted correlation only; human confirmation required.`,
         supportingObservationIds: cluster.map((c) => c.id),
+        reviewStatus: "PENDING_HUMAN_REVIEW",
         dataOrigin: "LIVE_GEMINI"
       });
     }
@@ -164,97 +263,288 @@ export function detectLivePatterns(observations: ObservationRecord[]): Recurring
 }
 
 const nowMs = Date.now();
+const DAY = 86_400_000;
 
 export const CONTROLLED_SAMPLE_OBSERVATIONS: ObservationRecord[] = [
   {
     id: "OBS-SL-001",
-    title: "Controlled Sample: Diesel machinery noise near Kudawa buffer",
+    title: "Controlled Sample: Diesel machinery acoustic signature near Kudawa trail",
     description:
-      "Intermittent diesel engine sound recorded along perimeter road near Sinharaja Kudawa corridor.",
+      "Intermittent diesel engine sound recorded along eastern perimeter road near Sinharaja Kudawa buffer at dawn.",
     languageCode: "EN",
     category: "possible_construction_machinery",
     confidencePercent: 78,
-    evidenceSummary: "Low-frequency engine harmonics present; no visual clearance confirmed.",
-    potentialConcern: "Potential unpermitted heavy machinery activity near buffer zone.",
-    limitations: "Controlled baseline sample; cannot distinguish permitted road maintenance from audio alone.",
+    evidenceSummary:
+      "18s audio clip indicates intermittent 90–140 Hz mechanical harmonics; no visual clearance confirmed.",
+    potentialConcern: "Potential unpermitted heavy machinery activity near forest buffer zone.",
+    limitations:
+      "Controlled baseline sample; cannot distinguish permitted road maintenance from audio alone.",
     suggestedNextStep: "Schedule daytime visual verification by local ranger.",
     latitude: 6.4052,
     longitude: 80.4188,
     siteName: "Sinharaja Kudawa Trail",
     district: "Ratnapura",
-    observedAtLabel: "Sample Baseline · Day 0",
-    createdEpochMs: nowMs - 86_400_000,
+    observedAtLabel: "Sample · Today 06:42 LKT",
+    createdEpochMs: nowMs - 0.5 * DAY,
     reviewStatus: "PENDING_HUMAN_REVIEW",
     dataOrigin: "CONTROLLED_SAMPLE",
-    hasPhoto: false,
-    hasAudio: true
+    hasPhoto: true,
+    hasAudio: true,
+    audioDurationSec: 18,
+    intelligence: {
+      schemaVersion: "echoearth-v2.0",
+      evidenceQualityScore: 82,
+      evidenceQualityRating: "HIGH",
+      multimodalConsistencyStatus: "SUPPORTED",
+      multimodalConflicts: [],
+      imageFindings: [
+        "Disturbed topsoil strip along shaded buffer trail",
+        "Adjacent dipterocarp canopy intact"
+      ],
+      audioFindings: [
+        "Periodic 90–140 Hz diesel harmonic pulses across 18s sample"
+      ],
+      textFindings: [
+        "Field observer notes dawn engine cadence along eastern approach"
+      ],
+      acousticEnergyBars: [22, 35, 68, 74, 81, 63, 45, 72, 86, 79, 54, 41, 69, 77, 58, 36],
+      hotspotRiskLevel: "HIGH_REVIEW_PRIORITY",
+      nearestReserveName: "Sinharaja Forest Reserve",
+      nearestReserveDistanceKm: 0.0,
+      pipelineStagesExecuted: [
+        "Stage 1: Image & Acoustic Envelope Pre-check",
+        "Stage 2: Controlled Reference Baseline",
+        "Stage 3A: Sinharaja Buffer Context",
+        "Stage 4: Evidence Fusion Gate"
+      ]
+    }
   },
   {
     id: "OBS-SL-002",
-    title: "Controlled Sample: Canopy clearing & stump edge report",
+    title: "Controlled Sample: Canopy gap & cut understory ferns along ridge",
     description:
-      "වන මායිම අසල අලුතින් කපන ලද ගස් කඳන් කිහිපයක් නිරීක්ෂණය විය.",
+      "වන මායිම අසල අලුතින් කපන ලද ගස් කඳන් කිහිපයක් සහ පඳුරු හෙළි කිරීමක් නිරීක්ෂණය විය.",
     languageCode: "SI",
     category: "possible_vegetation_disturbance",
     confidencePercent: 74,
-    evidenceSummary: "Freshly cut timber cross-section observed in controlled test photo.",
+    evidenceSummary:
+      "Sinhala observer report and trail-edge frame note fresh cut marks along a 15-meter perimeter strip.",
     potentialConcern: "Possible localized canopy disturbance adjacent to trail.",
-    limitations: "Controlled baseline sample; could reflect authorized hazard-tree felling.",
+    limitations:
+      "Controlled baseline sample; natural windfall or authorized boundary clearing cannot be ruled out.",
     suggestedNextStep: "Cross-check forestry permit registry during human review.",
     latitude: 6.4105,
     longitude: 80.4215,
     siteName: "Sinharaja Buffer North",
     district: "Ratnapura",
-    observedAtLabel: "Sample Baseline · Day 2",
-    createdEpochMs: nowMs - 2 * 86_400_000,
-    reviewStatus: "HUMAN_VERIFIED",
+    observedAtLabel: "Sample · Yesterday 16:20 LKT",
+    createdEpochMs: nowMs - 1.5 * DAY,
+    reviewStatus: "IN_REVIEW",
     dataOrigin: "CONTROLLED_SAMPLE",
     hasPhoto: true,
-    hasAudio: false
+    hasAudio: false,
+    intelligence: {
+      schemaVersion: "echoearth-v2.0",
+      evidenceQualityScore: 66,
+      evidenceQualityRating: "MODERATE",
+      multimodalConsistencyStatus: "PARTIALLY_SUPPORTED",
+      multimodalConflicts: [],
+      imageFindings: ["Visible understory shrub break near perimeter marker"],
+      audioFindings: ["No field audio clip attached"],
+      textFindings: ["Sinhala field report describes fresh cut stems and exposed earth"],
+      acousticEnergyBars: [],
+      hotspotRiskLevel: "HIGH_REVIEW_PRIORITY",
+      nearestReserveName: "Sinharaja Forest Reserve",
+      nearestReserveDistanceKm: 0.7,
+      pipelineStagesExecuted: [
+        "Stage 1: Photo Resolution & Exposure Check",
+        "Stage 2: Controlled Reference Baseline",
+        "Stage 3A: Sinharaja Buffer Context",
+        "Stage 4: Evidence Fusion Gate"
+      ]
+    }
   },
   {
     id: "OBS-SL-003",
     title: "Controlled Sample: Wading birds foraging in mangrove lagoon",
-    description: "Several white egrets/herons spotted along shallow mangrove mudflats at dawn.",
+    description:
+      "Multiple white egrets/herons spotted foraging along calm mangrove roots with distinct dawn calls.",
     languageCode: "EN",
     category: "wildlife_bird_observation",
     confidencePercent: 84,
-    evidenceSummary: "Visual silhouette consistent with wetland ardeids; species uncertain at distance.",
+    evidenceSummary:
+      "Visual silhouette consistent with wetland ardeids; 24s audio captures multi-bird morning chorus.",
     potentialConcern: "Healthy foraging habitat indicator; monitor tidal runoff.",
-    limitations: "Exact species cannot be confirmed solely from wide-angle image.",
+    limitations:
+      "Backlit dawn silhouette prevents reliable species-level confirmation (genus/species unconfirmed).",
     suggestedNextStep: "Log in Muthurajawela seasonal bird count.",
     latitude: 7.0684,
     longitude: 79.8542,
     siteName: "Muthurajawela Sanctuary",
     district: "Gampaha",
-    observedAtLabel: "Sample Baseline · Day 4",
-    createdEpochMs: nowMs - 4 * 86_400_000,
+    observedAtLabel: "Sample · 2 days ago",
+    createdEpochMs: nowMs - 2 * DAY,
     reviewStatus: "HUMAN_VERIFIED",
     dataOrigin: "CONTROLLED_SAMPLE",
     hasPhoto: true,
-    hasAudio: false
+    hasAudio: true,
+    audioDurationSec: 24,
+    reviewerNote: "Verified by Western Province wetland volunteer.",
+    intelligence: {
+      schemaVersion: "echoearth-v2.0",
+      evidenceQualityScore: 79,
+      evidenceQualityRating: "HIGH",
+      multimodalConsistencyStatus: "SUPPORTED",
+      multimodalConflicts: [],
+      imageFindings: ["At least 3 white wading birds in shallow estuarine lagoon"],
+      audioFindings: ["Dawn avian vocalizations without mechanical hum"],
+      textFindings: ["Observed feeding along intact mangrove prop roots"],
+      acousticEnergyBars: [18, 28, 44, 31, 62, 55, 29, 48, 71, 37, 25, 52, 40, 22, 19, 14],
+      hotspotRiskLevel: "ELEVATED",
+      nearestReserveName: "Muthurajawela Sanctuary",
+      nearestReserveDistanceKm: 0.0,
+      pipelineStagesExecuted: [
+        "Stage 1: Photo & Audio Pre-check",
+        "Stage 2: Controlled Reference Baseline",
+        "Stage 3A: Muthurajawela Context",
+        "Stage 4: Evidence Fusion Gate"
+      ]
+    }
   },
   {
     id: "OBS-SL-004",
+    title: "Controlled Sample: Nocturnal metallic percussion near lagoon bund",
+    description:
+      "கடற்கரை சதுப்பு நிலத்திற்கு அருகில் இரவு நேரத்தில் தொடர்ச்சியான உலோக சத்தம் கேட்டது. Repeated clanging heard 21:00–22:00.",
+    languageCode: "TA",
+    category: "unusual_environmental_noise",
+    confidencePercent: 61,
+    evidenceSummary:
+      "32s nocturnal audio exhibits impulse spikes every 3–5s masked by heavy coastal insect chorus.",
+    potentialConcern: "Unidentified nocturnal acoustic disturbance near coastal sanctuary buffer.",
+    limitations:
+      "High cricket background and missing night photograph reduce attribution confidence.",
+    suggestedNextStep: "Request daytime ground inspection along northern bund track.",
+    latitude: 6.1972,
+    longitude: 81.2094,
+    siteName: "Bundala Lagoon Buffer",
+    district: "Hambantota",
+    observedAtLabel: "Sample · 3 days ago",
+    createdEpochMs: nowMs - 3 * DAY,
+    reviewStatus: "PENDING_HUMAN_REVIEW",
+    dataOrigin: "CONTROLLED_SAMPLE",
+    hasPhoto: false,
+    hasAudio: true,
+    audioDurationSec: 32,
+    intelligence: {
+      schemaVersion: "echoearth-v2.0",
+      evidenceQualityScore: 51,
+      evidenceQualityRating: "LOW",
+      multimodalConsistencyStatus: "CONTRADICTORY",
+      multimodalConflicts: [
+        "Ambient nocturnal insect chorus partially masks impulse spikes; no visual frame available."
+      ],
+      imageFindings: ["No photograph attached (nocturnal darkness)"],
+      audioFindings: ["Impulse bursts detected amid 3–5 kHz insect/amphibian band"],
+      textFindings: ["Tamil field report describes repeated metallic clanging"],
+      acousticEnergyBars: [30, 88, 25, 29, 92, 34, 28, 31, 85, 27, 33, 90, 26, 24, 79, 32],
+      hotspotRiskLevel: "BASELINE",
+      nearestReserveName: "Bundala National Park",
+      nearestReserveDistanceKm: 0.0,
+      pipelineStagesExecuted: [
+        "Stage 1: Audio Envelope & Quality Check",
+        "Stage 2: Controlled Reference Baseline",
+        "Stage 3A: Bundala Ramsar Context",
+        "Stage 4: Conflict & Calibration Gate"
+      ]
+    }
+  },
+  {
+    id: "OBS-SL-005",
     title: "Controlled Sample: Canal drainage turbidity after dry spell",
     description: "சாலையோர கால்வாயில் மழை இல்லாதபோதும் கலங்கிய நீர் காணப்பட்டது.",
     languageCode: "TA",
     category: "other_environmental_observation",
-    confidencePercent: 69,
-    evidenceSummary: "Elevated surface turbidity observed in drainage channel.",
-    potentialConcern: "Possible upstream sediment discharge or runoff.",
-    limitations: "Requires water-quality test strip or physical sampling.",
+    confidencePercent: 56,
+    evidenceSummary: "Tamil observer notes sudden ochre sediment shift in urban flood-mitigation canal.",
+    potentialConcern: "Possible upstream sediment discharge or culvert disturbance.",
+    limitations: "Single-modality report without turbidity meter reading; storm runoff not excluded.",
     suggestedNextStep: "Request municipal drainage inspector check.",
     latitude: 6.9271,
     longitude: 79.8612,
     siteName: "Colombo Urban Canal",
     district: "Colombo",
-    observedAtLabel: "Sample Baseline · Day 5",
-    createdEpochMs: nowMs - 5 * 86_400_000,
-    reviewStatus: "PENDING_HUMAN_REVIEW",
+    observedAtLabel: "Sample · 4 days ago",
+    createdEpochMs: nowMs - 4 * DAY,
+    reviewStatus: "NEEDS_MORE_EVIDENCE",
     dataOrigin: "CONTROLLED_SAMPLE",
     hasPhoto: true,
-    hasAudio: false
+    hasAudio: false,
+    intelligence: {
+      schemaVersion: "echoearth-v2.0",
+      evidenceQualityScore: 44,
+      evidenceQualityRating: "LOW",
+      multimodalConsistencyStatus: "SINGLE_MODALITY",
+      multimodalConflicts: [],
+      imageFindings: ["Ochre-tinted surface water along concrete canal wall"],
+      audioFindings: ["Not applicable for turbidity observation"],
+      textFindings: ["Tamil text confirms absence of local rainfall for 24h"],
+      acousticEnergyBars: [],
+      hotspotRiskLevel: "BASELINE",
+      nearestReserveName: "Colombo Urban Canal Basin",
+      nearestReserveDistanceKm: 0.0,
+      pipelineStagesExecuted: [
+        "Stage 1: Low-Detail Image Flag",
+        "Stage 2: Controlled Reference Baseline",
+        "Stage 3A: Colombo Urban Basin Context",
+        "Stage 4: Evidence Fusion Gate"
+      ]
+    }
+  },
+  {
+    id: "OBS-SL-006",
+    title: "Controlled Sample: Follow-up hydraulic hum near Kudawa West",
+    description:
+      "Second morning report of hydraulic and tracked machinery sound along western Kudawa approach road.",
+    languageCode: "EN",
+    category: "possible_construction_machinery",
+    confidencePercent: 75,
+    evidenceSummary: "14s audio snippet matches 85–130 Hz spectral band noted in OBS-SL-001.",
+    potentialConcern: "Repeated dawn mechanical acoustics within 1.2 km of Kudawa trail.",
+    limitations: "Recorded inside shelter; vehicle could be travelling on a public access road.",
+    suggestedNextStep: "Link with OBS-SL-001 in Environmental Memory review.",
+    latitude: 6.4128,
+    longitude: 80.4109,
+    siteName: "Sinharaja Kudawa West",
+    district: "Ratnapura",
+    observedAtLabel: "Sample · 5 days ago",
+    createdEpochMs: nowMs - 5 * DAY,
+    reviewStatus: "HUMAN_VERIFIED",
+    dataOrigin: "CONTROLLED_SAMPLE",
+    hasPhoto: false,
+    hasAudio: true,
+    audioDurationSec: 14,
+    reviewerNote: "Confirmed routine estate track grading by ranger.",
+    intelligence: {
+      schemaVersion: "echoearth-v2.0",
+      evidenceQualityScore: 69,
+      evidenceQualityRating: "MODERATE",
+      multimodalConsistencyStatus: "SUPPORTED",
+      multimodalConflicts: [],
+      imageFindings: ["No photo attached"],
+      audioFindings: ["Sustained 85–130 Hz mechanical band across 14s"],
+      textFindings: ["Logged on western approach corridor"],
+      acousticEnergyBars: [45, 58, 64, 62, 69, 71, 66, 63, 74, 70, 61, 59, 65, 68, 57, 52],
+      hotspotRiskLevel: "HIGH_REVIEW_PRIORITY",
+      nearestReserveName: "Sinharaja Forest Reserve",
+      nearestReserveDistanceKm: 1.2,
+      pipelineStagesExecuted: [
+        "Stage 1: Audio Envelope Pre-check",
+        "Stage 2: Controlled Reference Baseline",
+        "Stage 3A: Sinharaja Buffer Context",
+        "Stage 4: Evidence Fusion Gate"
+      ]
+    }
   }
 ];
 
@@ -264,12 +554,13 @@ export const CONTROLLED_SAMPLE_PATTERNS: RecurringPattern[] = [
     title: "Controlled Sample: Sinharaja Kudawa Corridor Overlap",
     category: "possible_construction_machinery",
     region: "Sinharaja Kudawa, Ratnapura",
-    radiusKm: 0.7,
-    dateWindow: "Within 3-day window",
+    radiusKm: 1.2,
+    dateWindow: "Within 5-day window",
     confidenceLabel: "Controlled sample correlation · Requires human review",
     summary:
-      "Links baseline reports OBS-SL-001 and OBS-SL-002 within 0.7 km to demonstrate spatial-temporal correlation without asserting identical cause.",
-    supportingObservationIds: ["OBS-SL-001", "OBS-SL-002"],
+      "Links baseline reports OBS-SL-001, OBS-SL-002, and OBS-SL-006 within 1.2 km to demonstrate spatial-temporal correlation without asserting single-cause harm.",
+    supportingObservationIds: ["OBS-SL-001", "OBS-SL-002", "OBS-SL-006"],
+    reviewStatus: "IN_REVIEW",
     dataOrigin: "CONTROLLED_SAMPLE"
   }
 ];
@@ -279,17 +570,70 @@ export const CONTROLLED_SAMPLE_EVIDENCE: EvidenceLogRecord[] = [
     reportId: "EVD-SL-BASE-01",
     observationId: "OBS-SL-001",
     modelIdentifier: "controlled-baseline-dataset",
-    requestTimestampIso: "Baseline Fixture",
-    responseTimestampIso: "Baseline Fixture",
+    schemaVersion: "echoearth-v2.0",
+    requestTimestampIso: "2026-12-03T06:42:00Z",
+    responseTimestampIso: "2026-12-03T06:42:00Z",
     latencyMs: 0,
     status: "CONTROLLED_BASELINE",
     category: "possible_construction_machinery",
     confidencePercent: 78,
-    rawJsonResponse: "",
+    evidenceQualityScore: 82,
+    multimodalStatus: "SUPPORTED",
+    rawJsonResponse: JSON.stringify(
+      {
+        schema_version: "echoearth-v2.0",
+        category: "possible_construction_machinery",
+        confidence: 78,
+        evidence_quality_score: 82,
+        evidence_quality_rating: "HIGH",
+        multimodal_consistency_status: "SUPPORTED",
+        requires_human_review: true,
+        note: "Controlled reference baseline — not a live Gemini API call."
+      },
+      null,
+      2
+    ),
     rationale: "Controlled reference scenario separating baseline fixtures from live Gemini API logs.",
+    limitations: "Pre-seeded baseline fixture; not a live Gemini API call.",
+    hasPhotoPayload: true,
+    hasAudioPayload: true,
+    validationResult: "PASSED_SCHEMA_INVARIANT (CONTROLLED FIXTURE)",
+    dataOrigin: "CONTROLLED_SAMPLE"
+  },
+  {
+    reportId: "EVD-SL-BASE-04",
+    observationId: "OBS-SL-004",
+    modelIdentifier: "controlled-baseline-dataset",
+    schemaVersion: "echoearth-v2.0",
+    requestTimestampIso: "2026-12-01T21:38:00Z",
+    responseTimestampIso: "2026-12-01T21:38:00Z",
+    latencyMs: 0,
+    status: "CONTROLLED_BASELINE",
+    category: "unusual_environmental_noise",
+    confidencePercent: 61,
+    evidenceQualityScore: 51,
+    multimodalStatus: "CONTRADICTORY",
+    rawJsonResponse: JSON.stringify(
+      {
+        schema_version: "echoearth-v2.0",
+        category: "unusual_environmental_noise",
+        confidence: 61,
+        evidence_quality_score: 51,
+        evidence_quality_rating: "LOW",
+        multimodal_consistency_status: "CONTRADICTORY",
+        multimodal_conflicts: [
+          "Ambient nocturnal insect chorus partially masks impulse spikes; no visual frame available."
+        ],
+        requires_human_review: true
+      },
+      null,
+      2
+    ),
+    rationale: "Demonstrates calibrated uncertainty when audio is masked and visual proof is missing.",
     limitations: "Pre-seeded baseline fixture; not a live Gemini API call.",
     hasPhotoPayload: false,
     hasAudioPayload: true,
+    validationResult: "FLAGGED_CONTRADICTION_FOR_HUMAN_REVIEW",
     dataOrigin: "CONTROLLED_SAMPLE"
   }
 ];

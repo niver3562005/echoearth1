@@ -191,6 +191,123 @@ class EchoEarthCoreTests {
         assertTrue(patterns.isEmpty())
     }
 
+    @Test
+    fun `stage 1 evidence processor flags dark low-res photo and computes audio bars`() {
+        val tinyDarkBitmap = android.graphics.Bitmap.createBitmap(100, 100, android.graphics.Bitmap.Config.ARGB_8888)
+        tinyDarkBitmap.eraseColor(android.graphics.Color.rgb(12, 14, 12))
+
+        val diagnostics = com.example.data.intelligence.EvidenceProcessingService.processEvidence(
+            photoBitmap = tinyDarkBitmap,
+            audioBytes = ByteArray(1024) { 45 },
+            audioMimeType = "audio/wav",
+            audioDurationSec = 12,
+            amplitudeHistory = listOf(20, 60, 85, 40),
+            location = GeoCoordinate(6.4052, 80.4188, "Kudawa", "Ratnapura"),
+            description = "Observed dark trail edge with mechanical drone nearby."
+        )
+
+        assertTrue(diagnostics.imageAttached)
+        assertTrue(diagnostics.isImageDarkOrBlurry)
+        assertTrue(diagnostics.audioAttached)
+        assertEquals(listOf(20, 60, 85, 40), diagnostics.acousticEnergyBars)
+        assertTrue(diagnostics.diagnosticNotes.any { it.contains("Low-resolution") || it.contains("Low-light") })
+    }
+
+    @Test
+    fun `stage 4 evidence fusion detects contradiction and calibrates confidence separately from quality`() {
+        val tinyDark = android.graphics.Bitmap.createBitmap(120, 120, android.graphics.Bitmap.Config.ARGB_8888)
+        tinyDark.eraseColor(android.graphics.Color.rgb(15, 15, 15))
+        val stage1 = com.example.data.intelligence.EvidenceProcessingService.processEvidence(
+            photoBitmap = tinyDark,
+            audioBytes = null,
+            audioMimeType = null,
+            audioDurationSec = null,
+            location = GeoCoordinate(6.4052, 80.4188, "Kudawa Trail", "Ratnapura"),
+            description = "Machinery noise heard near edge"
+        )
+        val analyzer = GeminiEnvironmentalAnalyzer()
+        val gemini = analyzer.parseStructuredJson(
+            rawJson = """
+                {
+                  "title": "Illegal logging machinery near border",
+                  "category": "possible_construction_machinery",
+                  "summary": "Possible chainsaw reported.",
+                  "evidence_description": "Dark blurry image.",
+                  "potential_environmental_concern": "Unverified disturbance.",
+                  "confidence": 92,
+                  "limitations": "Dark photo.",
+                  "requires_human_review": false,
+                  "suggested_next_step": "Inspect"
+                }
+            """.trimIndent(),
+            reportId = "EVD-TEST-FUSE",
+            observationId = "OBS-TEST-FUSE",
+            requestIso = "2026-12-03T06:00:00Z",
+            responseIso = "2026-12-03T06:00:02Z",
+            latencyMs = 1800L,
+            hasPhoto = true,
+            hasAudio = false
+        )
+        val context = com.example.data.conservation.SriLankaConservationRegistry.retrieveConservationContext(
+            GeoCoordinate(6.4052, 80.4188, "Kudawa Trail", "Ratnapura")
+        )
+        val fused = com.example.data.intelligence.EvidenceFusionValidator.fuse(
+            stage1 = stage1,
+            gemini = gemini,
+            conservationContext = context,
+            historicalObservations = emptyList()
+        )
+
+        assertEquals(
+            com.example.data.model.MultimodalConsistencyStatus.CONTRADICTORY,
+            fused.breakdown.multimodalConsistencyStatus
+        )
+        assertTrue(fused.calibratedConfidencePercent <= 65)
+        assertTrue(fused.breakdown.multimodalConflicts.isNotEmpty())
+        assertTrue(!fused.fusedLimitations.contains("illegal logging", ignoreCase = true))
+    }
+
+    @Test
+    fun `predictive risk engine detects corridor frequency anomaly and prioritizes contradictory queue`() {
+        val now = 1_796_000_000_000L
+        val recent1 = mockObs("OBS-R1", 6.4052, 80.4188, ObservationCategory.POSSIBLE_CONSTRUCTION_MACHINERY, now - 86_400_000L)
+        val recent2 = mockObs("OBS-R2", 6.4090, 80.4210, ObservationCategory.POSSIBLE_CONSTRUCTION_MACHINERY, now - 2 * 86_400_000L)
+        val recent3 = mockObs("OBS-R3", 6.4070, 80.4170, ObservationCategory.POSSIBLE_CONSTRUCTION_MACHINERY, now - 3 * 86_400_000L)
+
+        val indicators = com.example.data.intelligence.PredictiveRiskEngine.analyzeCorridorRisk(
+            observations = listOf(recent1, recent2, recent3),
+            referenceNowMs = now
+        )
+        assertTrue(indicators.isNotEmpty())
+        assertEquals("Sinharaja Forest Reserve", indicators.first().corridorName)
+        assertEquals(com.example.data.model.HotspotRiskLevel.HIGH_REVIEW_PRIORITY, indicators.first().riskLevel)
+
+        val contradictoryObs = recent1.copy(
+            confidencePercent = 48,
+            intelligence = com.example.data.model.IntelligenceBreakdown(
+                evidenceQualityScore = 38,
+                multimodalConsistencyStatus = com.example.data.model.MultimodalConsistencyStatus.CONTRADICTORY
+            )
+        )
+        val verifiedObs = recent2.copy(reviewStatus = ReviewStatus.HUMAN_VERIFIED)
+        assertTrue(
+            com.example.data.intelligence.PredictiveRiskEngine.activeLearningPriorityScore(contradictoryObs) >
+                com.example.data.intelligence.PredictiveRiskEngine.activeLearningPriorityScore(verifiedObs)
+        )
+    }
+
+    @Test
+    fun `change detection deterministic metrics capture green canopy loss`() {
+        val greenBefore = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+        greenBefore.eraseColor(android.graphics.Color.rgb(30, 180, 45))
+        val brownAfter = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+        brownAfter.eraseColor(android.graphics.Color.rgb(150, 95, 65))
+
+        val diff = com.example.data.intelligence.ChangeDetectionService.computeDeterministicDiff(greenBefore, brownAfter)
+        assertTrue(diff.greenCanopyIndexDelta < 0.0)
+        assertTrue(diff.structuralChangePercent >= 80)
+    }
+
     private fun mockObs(
         id: String,
         lat: Double,

@@ -25,6 +25,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -218,7 +219,9 @@ class SubmitObservationViewModel(
                 val conservationContext = SriLankaConservationRegistry.retrieveConservationContext(
                     current.selectedLocation
                 )
-                val existingHistory = SampleObservationRepository.observations.value
+                val existingHistory = runCatching {
+                    firestoreRepository.observeCombinedObservations(currentUserId).first()
+                }.getOrElse { SampleObservationRepository.observations.first() }
                 // Stage 4: Multimodal Evidence Fusion & Responsible AI Guardrail Validation
                 val fused = EvidenceFusionValidator.fuse(
                     stage1 = stage1,
@@ -337,7 +340,19 @@ class SubmitObservationViewModel(
                 reviewStatus = ReviewStatus.PENDING_HUMAN_REVIEW,
                 dataOrigin = DataOrigin.MANUAL_FALLBACK,
                 photoThumbnailBase64 = current.photoBitmap?.let { bitmapToBase64Thumbnail(it) },
-                audioDurationSec = current.audioClip?.durationSec
+                audioDurationSec = current.audioClip?.durationSec,
+                intelligence = run {
+                    val proximity = SriLankaConservationRegistry.nearestReserve(current.selectedLocation)
+                    com.example.data.model.IntelligenceBreakdown(
+                        schemaVersion = "echoearth-v2.0",
+                        evidenceQualityScore = 25,
+                        evidenceQualityRating = com.example.data.model.EvidenceQualityRating.INSUFFICIENT,
+                        multimodalConsistencyStatus = com.example.data.model.MultimodalConsistencyStatus.SINGLE_MODALITY,
+                        nearestReserveName = proximity.zone.name,
+                        nearestReserveDistanceKm = proximity.distanceKm,
+                        pipelineStagesExecuted = listOf("Manual Fallback (Gemini unavailable)")
+                    )
+                }
             )
 
             val fallbackLog = com.example.data.model.GeminiAnalysisRecord(
