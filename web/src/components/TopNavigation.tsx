@@ -1,8 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Bell, Menu, Plus, Search, ShieldCheck, X } from "lucide-react";
+import { Bell, Download, Menu, Plus, Search, ShieldCheck, X } from "lucide-react";
 import { ActivityNotification } from "../data/insightsEngine";
 import { ObservationRecord } from "../types";
 import { NavRoute } from "./AppSidebar";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
 
 interface TopNavigationProps {
   searchQuery: string;
@@ -26,7 +31,22 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({
   onInspectObservation
 }) => {
   const [notifOpen, setNotifOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => setInstallPrompt(null);
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
 
   useEffect(() => {
     if (!notifOpen) return;
@@ -83,6 +103,21 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({
         </div>
 
         <div className="flex flex-shrink-0 items-center gap-2.5">
+          {installPrompt && (
+            <button
+              type="button"
+              onClick={async () => {
+                await installPrompt.prompt();
+                await installPrompt.userChoice;
+                setInstallPrompt(null);
+              }}
+              className="flex items-center gap-1.5 rounded-lg border border-cyan-400/45 bg-cyan-500/15 px-3 py-1.5 font-mono text-[11px] font-semibold text-cyan-200 transition hover:bg-cyan-500/25"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Install App</span>
+            </button>
+          )}
+
           <div className="hidden items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-1.5 font-mono text-[11px] text-emerald-300 sm:flex">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
             <span>HUMAN-GATED AI</span>

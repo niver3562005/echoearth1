@@ -192,14 +192,23 @@ VITE_FIREBASE_EMULATOR_HOST=
 
 ---
 
-## Deployment Instructions
+## Deployment & Install Instructions
 
-1. **Containerized Production Server (Cloud Run / Fly.io / VPS):**
-   - `backend/Dockerfile` compiles and bundles `web/dist/` alongside the Python FastAPI server so one container serves both the React PWA and `/api/*` endpoints.
-   - Set environment variables (`GEMINI_API_KEY`, optional `MSSQL_*`, `ECHOEARTH_REQUIRE_REVIEWER_HEADER=true`) in your cloud runtime's secret manager—never inside the image.
-2. **Static Web Hosting + Separate API:**
-   - Build `web/` (`npm --prefix web run build`) and deploy `web/dist/` to **Firebase Hosting** or Cloud Storage/CDN with `VITE_API_BASE_URL` pointing to your HTTPS FastAPI endpoint.
-   - Deploy `firestore.rules` via `firebase deploy --only firestore:rules`.
+1. **Containerized Production Server (Google Cloud Run / Docker / VPS):**
+   - The root `Dockerfile` builds `web/dist/` and bundles it with the Python FastAPI backend, binding `${PORT:-8000}` automatically for Google Cloud Run.
+   - Deploy from the repo root:
+     ```bash
+     gcloud run deploy echoearth --source . --region asia-southeast1 --allow-unauthenticated --set-env-vars GEMINI_API_KEY="YOUR_GEMINI_API_KEY"
+     ```
+2. **Firebase Hosting + Rules (`firebase deploy`):**
+   - Build `web/` (`npm --prefix web run build`) and deploy Hosting + Firestore + Storage rules:
+     ```bash
+     firebase deploy --project gen-lang-client-0917671935
+     ```
+3. **Installable Web PWA (Desktop & Mobile Chrome/Edge):**
+   - Open your hosted HTTPS or `http://127.0.0.1:8000` URL and click **Install App** in the top bar (registered via `manifest.webmanifest` and `sw.js`).
+4. **Installable Native Android APK / Play Store AAB:**
+   - Use **AI Studio → Export / Generate APK or AAB**, or run `gradle assembleDebug` (outputs `.build-outputs/app-debug.apk` / `app/build/outputs/apk/debug/app-debug.apk`) or `gradle bundleRelease` with your upload keystore.
 
 ---
 
