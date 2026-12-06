@@ -5,8 +5,12 @@
 @layer base {
   html,
   body {
-    background-color: #101b19;
-    color: #f0f4ef;
+    background-color: #060d16;
+    background-image:
+      radial-gradient(ellipse 65% 45% at 12% 0%, rgba(16, 185, 129, 0.08), transparent),
+      radial-gradient(ellipse 55% 40% at 88% 4%, rgba(6, 182, 212, 0.08), transparent);
+    background-attachment: fixed;
+    color: #f1f5f9;
     font-family: "Inter", system-ui, -apple-system, sans-serif;
   }
 
@@ -18,28 +22,34 @@
 }
 
 .leaflet-container {
-  background: #101b19;
+  background: #07111d;
   font-family: "Inter", system-ui, sans-serif;
 }
 
+.echoearth-midnight-tiles .leaflet-tile-pane {
+  filter: invert(94%) hue-rotate(175deg) brightness(86%) contrast(96%) saturate(110%);
+}
+
 .leaflet-control-attribution {
-  background: rgba(16, 27, 25, 0.8) !important;
-  color: #a0b1a7 !important;
+  background: rgba(6, 13, 22, 0.85) !important;
+  color: #94a3b8 !important;
   font-size: 10px !important;
+  border-top-left-radius: 6px;
 }
 
 .leaflet-control-attribution a {
-  color: #78a88a !important;
+  color: #38bdf8 !important;
 }
 
 .leaflet-bar a {
-  background-color: #1d2c28 !important;
-  color: #f0f4ef !important;
-  border-color: #31433b !important;
+  background-color: #101e2e !important;
+  color: #f1f5f9 !important;
+  border-color: #1e344b !important;
 }
 
 .leaflet-bar a:hover {
-  background-color: #253630 !important;
+  background-color: #16293e !important;
+  color: #38bdf8 !important;
 }
 
 /* Custom subtle scrollbars */
@@ -49,14 +59,14 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #101b19;
+  background: #060d16;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #31433b;
+  background: #1e344b;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #78a88a;
+  background: #06b6d4;
 }

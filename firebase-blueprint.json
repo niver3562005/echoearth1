@@ -40,7 +40,7 @@
         "district": { "type": "string", "description": "Sri Lanka district name." },
         "reviewStatus": {
           "type": "string",
-          "enum": ["PENDING_HUMAN_REVIEW", "IN_REVIEW", "HUMAN_VERIFIED", "NEEDS_MORE_EVIDENCE"]
+          "enum": ["PENDING_HUMAN_REVIEW", "IN_REVIEW", "HUMAN_VERIFIED", "NEEDS_MORE_EVIDENCE", "DISMISSED"]
         },
         "dataOrigin": { "type": "string", "enum": ["LIVE_GEMINI", "MANUAL_FALLBACK"] },
         "requiresHumanReview": { "type": "boolean", "description": "Always true; human review required." },
@@ -48,7 +48,18 @@
         "hasAudio": { "type": "boolean" },
         "audioDurationSec": { "type": "integer" },
         "photoThumbnailBase64": { "type": "string" },
+        "photoStorageUrl": { "type": "string", "description": "Firebase Storage download URL for photo evidence." },
+        "photoStoragePath": { "type": "string", "description": "Firebase Storage object path for photo evidence." },
+        "audioStorageUrl": { "type": "string", "description": "Firebase Storage download URL for audio evidence." },
+        "audioStoragePath": { "type": "string", "description": "Firebase Storage object path for audio evidence." },
         "reviewerNote": { "type": "string" },
+        "dismissReason": { "type": "string" },
+        "observedAtLabel": { "type": "string" },
+        "createdEpochMs": { "type": "integer" },
+        "acousticEnergyBars": { "type": "array" },
+        "nearestReserveName": { "type": "string" },
+        "nearestReserveDistanceKm": { "type": "number" },
+        "pipelineStagesExecuted": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -184,6 +195,31 @@
         "schemaVersion",
         "createdAt"
       ]
+    },
+    "AuditHistory": {
+      "title": "AuditHistoryEntry",
+      "description": "Immutable human review state-transition log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "observationId": { "type": "string" },
+        "action": { "type": "string" },
+        "fromStatus": { "type": "string" },
+        "toStatus": { "type": "string" },
+        "note": { "type": "string" },
+        "timestampIso": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "observationId",
+        "action",
+        "fromStatus",
+        "toStatus",
+        "note",
+        "timestampIso",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -202,6 +238,10 @@
     "/users/{userId}/reviewCorrections/{correctionId}": {
       "schema": { "$ref": "#/entities/ReviewCorrection" },
       "description": "Append-only human review decisions and verified Active Learning labels."
+    },
+    "/users/{userId}/auditHistory/{auditId}": {
+      "schema": { "$ref": "#/entities/AuditHistory" },
+      "description": "Immutable review transition audit trail."
     }
   }
 }

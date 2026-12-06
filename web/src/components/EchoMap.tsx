@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import L from "leaflet";
 import { SRI_LANKA_PROTECTED_ZONES } from "../data/corridors";
+import { BASEMAP_MODES, SRI_LANKA_COASTLINE } from "../data/mapTiles";
 import { CATEGORY_META, ObservationRecord } from "../types";
 
 interface EchoMapProps {
@@ -28,15 +29,37 @@ export const EchoMap: React.FC<EchoMapProps> = ({
       zoomControl: true
     });
 
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
-      maxZoom: 18
+    L.polygon(SRI_LANKA_COASTLINE, {
+      color: "#2DD4BF",
+      weight: 1.5,
+      opacity: 0.5,
+      fillColor: "#0D2436",
+      fillOpacity: 0.55
     }).addTo(map);
+
+    const spec = BASEMAP_MODES.osm_standard;
+    const layer = L.tileLayer(spec.url, {
+      attribution: spec.attribution,
+      maxZoom: spec.maxZoom,
+      ...(spec.subdomains ? { subdomains: spec.subdomains } : {})
+    });
+    let fallbackApplied = false;
+    layer.on("tileerror", () => {
+      if (!fallbackApplied && spec.fallbackUrl) {
+        fallbackApplied = true;
+        layer.setUrl(spec.fallbackUrl);
+      }
+    });
+    layer.addTo(map);
+
+    const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+    ro.observe(containerRef.current);
 
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
     return () => {
+      ro.disconnect();
       map.remove();
       mapRef.current = null;
     };
@@ -63,11 +86,11 @@ export const EchoMap: React.FC<EchoMapProps> = ({
     SRI_LANKA_PROTECTED_ZONES.forEach((zone) => {
       L.circle([zone.latitude, zone.longitude], {
         radius: 5000,
-        color: "#22C55E",
-        weight: 1.5,
+        color: "#10B981",
+        weight: 1.6,
         dashArray: "5, 5",
-        fillColor: "#22C55E",
-        fillOpacity: 0.06
+        fillColor: "#10B981",
+        fillOpacity: 0.1
       })
         .bindTooltip(`${zone.name} (${zone.designation})`)
         .addTo(group);
@@ -76,27 +99,31 @@ export const EchoMap: React.FC<EchoMapProps> = ({
     observations.forEach((obs) => {
       const meta = CATEGORY_META[obs.category];
       const isRecurring = recurringIds.has(obs.id);
+      const isSample = obs.dataOrigin === "CONTROLLED_SAMPLE" || obs.id.startsWith("OBS-SL-");
 
       if (isRecurring) {
         L.circleMarker([obs.latitude, obs.longitude], {
           radius: 15,
-          color: "#2DD4BF",
+          color: "#22D3EE",
           weight: 2,
           dashArray: "4, 4",
-          fillOpacity: 0.08
+          fillOpacity: 0.12
         }).addTo(group);
       }
 
       const marker = L.circleMarker([obs.latitude, obs.longitude], {
-        radius: 8,
-        color: "#090D0C",
-        weight: 2,
+        radius: isSample ? 7.5 : 9,
+        color: isSample ? "#F59E0B" : "#FFFFFF",
+        weight: isSample ? 2 : 2.5,
+        dashArray: isSample ? "3, 3" : undefined,
         fillColor: meta.color,
-        fillOpacity: 0.92
+        fillOpacity: isSample ? 0.85 : 1.0
       });
 
       marker.on("click", () => onSelectObservation(obs));
-      marker.bindTooltip(`${obs.id} · ${obs.siteName}`);
+      marker.bindTooltip(
+        `${isSample ? "[SAMPLE]" : "[REAL]"} ${obs.id} · ${obs.siteName}`
+      );
       marker.addTo(group);
     });
   }, [observations, recurringIds, onSelectObservation]);
@@ -104,7 +131,7 @@ export const EchoMap: React.FC<EchoMapProps> = ({
   return (
     <div
       ref={containerRef}
-      className="h-[420px] w-full rounded-xl border border-emerald-500/20 overflow-hidden"
+      className="h-[460px] w-full overflow-hidden rounded-xl border border-[#1E344B]"
     />
   );
 };

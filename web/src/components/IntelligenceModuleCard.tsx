@@ -30,50 +30,50 @@ export const IntelligenceModuleCard: React.FC<IntelligenceModuleCardProps> = ({
 }) => {
   const statusClasses =
     statusTone === "coral"
-      ? "border-[#D9786C]/40 bg-[#D9786C]/10 text-[#D9786C]"
+      ? "border-rose-400/45 bg-rose-500/12 text-rose-300"
       : statusTone === "amber"
-        ? "border-[#D9A65A]/40 bg-[#D9A65A]/10 text-[#D9A65A]"
-        : "border-[#78A88A]/40 bg-[#78A88A]/10 text-[#A6D6B5]";
+        ? "border-amber-400/45 bg-amber-500/12 text-amber-300"
+        : "border-cyan-400/40 bg-cyan-500/12 text-cyan-300";
 
   return (
-    <section className="rounded-lg border border-[#31433B] bg-[#1D2C28] p-5 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#31433B] pb-4">
+    <section className="rounded-xl border border-[#1E344B] bg-[#101E2E] p-6 space-y-5 shadow-md">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#1E344B] pb-4">
         <div className="space-y-1 max-w-2xl">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#78A88A]">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-cyan-400">
               {moduleNumber}
             </span>
             <span className={`rounded border px-2 py-0.5 font-mono text-[10px] ${statusClasses}`}>
               {statusLabel}
             </span>
           </div>
-          <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-[#F0F4EF]">
-            <Icon className="h-4 w-4 text-[#A6D6B5]" />
+          <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-[#F1F5F9]">
+            <Icon className="h-4.5 w-4.5 text-emerald-400" />
             {title}
           </h3>
-          <p className="text-xs leading-relaxed text-[#A0B1A7]">{description}</p>
+          <p className="text-xs leading-relaxed text-[#94A3B8]">{description}</p>
         </div>
 
-        <div className="rounded-md border border-[#31433B] bg-[#172522] px-3 py-2 text-right">
-          <span className="block font-mono text-[10px] uppercase text-[#A0B1A7]">
+        <div className="rounded-lg border border-[#1E344B] bg-[#0B1522] px-3.5 py-2 text-right">
+          <span className="block font-mono text-[10px] uppercase text-[#94A3B8]">
             Supporting Records
           </span>
-          <span className="font-display text-lg font-bold text-[#F0F4EF]">{supportingCount}</span>
+          <span className="font-display text-lg font-bold text-cyan-300">{supportingCount}</span>
         </div>
       </div>
 
-      <div className="grid gap-3 rounded-md border border-[#31433B] bg-[#172522] p-3 text-xs md:grid-cols-3">
+      <div className="grid gap-3 rounded-lg border border-[#1E344B] bg-[#0B1522] p-4 text-xs md:grid-cols-3">
         <div>
-          <span className="font-mono text-[10px] uppercase text-[#A0B1A7]">Input Evidence</span>
-          <p className="mt-1 text-[#F0F4EF]">{inputEvidence}</p>
+          <span className="font-mono text-[10px] uppercase text-[#94A3B8]">Input Evidence</span>
+          <p className="mt-1 text-[#F1F5F9]">{inputEvidence}</p>
         </div>
         <div>
-          <span className="font-mono text-[10px] uppercase text-[#A0B1A7]">Evidence Quality</span>
-          <p className="mt-1 text-[#A6D6B5]">{qualitySummary}</p>
+          <span className="font-mono text-[10px] uppercase text-[#94A3B8]">Evidence Quality</span>
+          <p className="mt-1 text-emerald-300">{qualitySummary}</p>
         </div>
         <div>
-          <span className="font-mono text-[10px] uppercase text-[#A0B1A7]">Known Limitations</span>
-          <p className="mt-1 text-[#D9A65A]">{limitations}</p>
+          <span className="font-mono text-[10px] uppercase text-[#94A3B8]">Known Limitations</span>
+          <p className="mt-1 text-amber-300">{limitations}</p>
         </div>
       </div>
 

@@ -64,8 +64,16 @@ export interface ObservationRecord {
   audioDurationSec?: number;
   photoPreviewUrl?: string;
   audioPreviewUrl?: string;
+  photoStorageUrl?: string;
+  photoStoragePath?: string;
+  audioStorageUrl?: string;
+  audioStoragePath?: string;
+  storedInFirestore?: boolean;
+  storedInSql?: boolean;
   reviewerNote?: string;
   dismissReason?: string;
+  reviewedBy?: string;
+  reviewedAtIso?: string;
   intelligence: IntelligenceBreakdown;
 }
 
@@ -104,6 +112,39 @@ export interface RecurringPattern {
   supportingObservationIds: string[];
   reviewStatus: ReviewStatus;
   dataOrigin: DataOrigin;
+  sharedCategories?: ObservationCategory[];
+  associationReasons?: string[];
+  sharedKeywords?: string[];
+  spanDays?: number;
+  earliestIso?: string;
+  latestIso?: string;
+  pairwiseLinks?: MemoryAssociationLink[];
+  timeline?: MemoryTimelineEvent[];
+}
+
+export interface MemoryAssociationLink {
+  sourceId: string;
+  targetId: string;
+  distanceKm: number;
+  timeDeltaHours: number;
+  sharedCategory: boolean;
+  sharedKeywords: string[];
+  reasonSummary: string;
+}
+
+export interface MemoryTimelineEvent {
+  observationId: string;
+  title: string;
+  siteName: string;
+  district: string;
+  latitude: number;
+  longitude: number;
+  category: ObservationCategory;
+  reviewStatus: ReviewStatus;
+  dataOrigin: DataOrigin;
+  createdEpochMs: number;
+  timestampIso: string;
+  evidenceSnippet: string;
 }
 
 export interface HotspotRiskIndicator {
@@ -158,6 +199,7 @@ export interface AuditHistoryEntry {
   fromStatus: ReviewStatus;
   toStatus: ReviewStatus;
   note: string;
+  reviewerName?: string | null;
   timestampIso: string;
 }
 
@@ -179,26 +221,26 @@ export const CATEGORY_META: Record<
   possible_construction_machinery: {
     label: "Possible Construction / Machinery",
     shortLabel: "Machinery",
-    color: "#D9A65A"
+    color: "#F59E0B"
   },
   possible_vegetation_disturbance: {
     label: "Possible Vegetation Disturbance",
     shortLabel: "Vegetation",
-    color: "#D9786C"
+    color: "#FB7185"
   },
   wildlife_bird_observation: {
     label: "Wildlife & Bird Observation",
     shortLabel: "Wildlife",
-    color: "#78A88A"
+    color: "#10B981"
   },
   unusual_environmental_noise: {
     label: "Unusual Environmental Noise",
     shortLabel: "Acoustics",
-    color: "#A6D6B5"
+    color: "#A855F7"
   },
   other_environmental_observation: {
     label: "Other Environmental Observation",
     shortLabel: "Other",
-    color: "#6CA6B8"
+    color: "#38BDF8"
   }
 };

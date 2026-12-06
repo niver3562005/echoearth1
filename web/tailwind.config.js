@@ -4,17 +4,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        obsidian: "#101B19",
-        midnightSecondary: "#172522",
-        cardSurface: "#1D2C28",
-        elevatedSurface: "#253630",
-        forestAccent: "#78A88A",
-        softMint: "#A6D6B5",
-        warmAmber: "#D9A65A",
-        mainText: "#F0F4EF",
-        secondaryText: "#A0B1A7",
-        borderSubtle: "#31433B",
-        coralAlert: "#D9786C"
+        obsidian: "#060D16",
+        midnightSecondary: "#0B1522",
+        cardSurface: "#101E2E",
+        elevatedSurface: "#16293E",
+        forestAccent: "#10B981",
+        softMint: "#34D399",
+        cyanTelemetry: "#06B6D4",
+        skyBeacon: "#38BDF8",
+        bioViolet: "#8B5CF6",
+        warmAmber: "#F59E0B",
+        mainText: "#F1F5F9",
+        secondaryText: "#94A3B8",
+        borderSubtle: "#1E344B",
+        coralAlert: "#FB7185"
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],

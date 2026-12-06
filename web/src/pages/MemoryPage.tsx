@@ -1,20 +1,25 @@
 import React, { useMemo, useState } from "react";
-import { Compass, GitBranch, MapPin, ShieldAlert } from "lucide-react";
+import { Compass, FlaskConical, GitBranch, MapPin, ShieldAlert } from "lucide-react";
 import { EmptyState } from "../components/EmptyState";
+import { MemoryClusterView } from "../components/MemoryClusterView";
 import { PageHeader } from "../components/PageHeader";
-import { PatternCard } from "../components/PatternCard";
+import {
+  PageStateBoundary,
+  PageStateSwitcher,
+  ViewStateMode
+} from "../components/PageStatePanel";
 import { HotspotBadge } from "../components/StatusIndicator";
 import { haversineKm } from "../data/corridors";
+import { isSampleRecord } from "../data/mapFilter";
+import { buildEnvironmentalMemoryClusters } from "../data/memoryEngine";
 import {
   HotspotRiskIndicator,
   ObservationRecord,
-  RecurringPattern,
   TrilingualBrief
 } from "../types";
 
 interface MemoryPageProps {
   observations: ObservationRecord[];
-  patterns: RecurringPattern[];
   hotspots: HotspotRiskIndicator[];
   briefByPattern: Record<string, TrilingualBrief>;
   synthesizingId: string | null;
@@ -24,168 +29,270 @@ interface MemoryPageProps {
 
 export const MemoryPage: React.FC<MemoryPageProps> = ({
   observations,
-  patterns,
   hotspots,
   briefByPattern,
   synthesizingId,
   onSynthesizeBrief,
   onInspectObservation
 }) => {
+  const [viewMode, setViewMode] = useState<ViewStateMode>("ready");
+  const realObservationCount = useMemo(
+    () => observations.filter((o) => !isSampleRecord(o)).length,
+    [observations]
+  );
+
+  // Default to real records when 2+ real submissions exist; otherwise allow immediate testing via controlled samples
+  const [includeControlledSamples, setIncludeControlledSamples] = useState<boolean>(
+    () => realObservationCount < 2
+  );
+  const [radiusKm, setRadiusKm] = useState<number>(5.0);
+  const [windowDays, setWindowDays] = useState<number>(14);
   const [probeLat, setProbeLat] = useState(6.4075);
   const [probeLon, setProbeLon] = useState(80.4202);
 
+  const computedClusters = useMemo(
+    () =>
+      buildEnvironmentalMemoryClusters(observations, {
+        maxRadiusKm: radiusKm,
+        maxWindowDays: windowDays,
+        includeControlledSamples
+      }),
+    [observations, radiusKm, windowDays, includeControlledSamples]
+  );
+
   const nearbyMatches = useMemo(() => {
-    const windowMs = 14 * 86_400_000;
+    const windowMs = windowDays * 86_400_000;
     const now = Date.now();
     return observations
+      .filter((o) => includeControlledSamples || !isSampleRecord(o))
       .map((o) => ({
         obs: o,
         distanceKm: Number(haversineKm(probeLat, probeLon, o.latitude, o.longitude).toFixed(2))
       }))
-      .filter((item) => item.distanceKm <= 5.0 && now - item.obs.createdEpochMs <= windowMs)
+      .filter((item) => item.distanceKm <= radiusKm && now - item.obs.createdEpochMs <= windowMs)
       .sort((a, b) => a.distanceKm - b.distanceKm);
-  }, [observations, probeLat, probeLon]);
+  }, [observations, probeLat, probeLon, radiusKm, windowDays, includeControlledSamples]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        eyebrow="SPATIAL-TEMPORAL INTELLIGENCE"
-        title="Environmental Memory"
-        description="Discover recurring environmental signals across space and time."
+        eyebrow="STAGE 6 · SPATIAL-TEMPORAL INTELLIGENCE"
+        title="Environmental Memory Engine"
+        description="Dynamically compares saved observations across geographic proximity, category comparability, timestamp proximity, and evidence term overlap without hardcoded connections."
+        actions={<PageStateSwitcher mode={viewMode} onChange={setViewMode} />}
       />
 
-      {/* Explicit 5 km / 14-day Clustering Parameter Banner */}
-      <div className="grid gap-3 rounded-lg border border-[#31433B] bg-[#172522] p-4 sm:grid-cols-3">
-        <div>
-          <span className="font-mono text-[10px] uppercase tracking-wider text-[#78A88A]">
-            Spatial Threshold
-          </span>
-          <p className="mt-1 font-display text-lg font-bold text-[#F0F4EF]">5.0 km Haversine Radius</p>
-          <p className="text-[11px] text-[#A0B1A7]">Clusters related categories without false isolation</p>
-        </div>
-        <div>
-          <span className="font-mono text-[10px] uppercase tracking-wider text-[#78A88A]">
-            Temporal Window
-          </span>
-          <p className="mt-1 font-display text-lg font-bold text-[#F0F4EF]">14-Day Sliding Window</p>
-          <p className="text-[11px] text-[#A0B1A7]">Compares latest 7 days vs prior 7 days for cadence shifts</p>
-        </div>
-        <div>
-          <span className="font-mono text-[10px] uppercase tracking-wider text-[#78A88A]">
-            Active Clusters
-          </span>
-          <p className="mt-1 font-display text-lg font-bold text-[#A6D6B5]">
-            {patterns.length} Detected Pattern{patterns.length === 1 ? "" : "s"}
-          </p>
-          <p className="text-[11px] text-[#A0B1A7]">Every cluster requires human review sign-off</p>
-        </div>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Left: Recurring Spatial-Temporal Patterns */}
-        <div className="space-y-4 lg:col-span-8">
-          <h2 className="font-display text-base font-semibold text-[#F0F4EF]">
-            Spatial-Temporal Observation Clusters
-          </h2>
-          {patterns.length === 0 ? (
-            <EmptyState
-              icon={GitBranch}
-              title="No recurring clusters detected yet"
-              description="Clusters appear automatically when two or more related observations occur within 5 km and 14 days."
-            />
-          ) : (
-            patterns.map((pat) => (
-              <PatternCard
-                key={pat.id}
-                pattern={pat}
-                supportingObservations={observations.filter((o) =>
-                  pat.supportingObservationIds.includes(o.id)
-                )}
-                brief={briefByPattern[pat.id]}
-                isSynthesizing={synthesizingId === pat.id}
-                onSynthesizeBrief={onSynthesizeBrief}
-                onInspectObservation={onInspectObservation}
-              />
-            ))
-          )}
-        </div>
-
-        {/* Right: Corridor Risk Indicators + Known-Coordinate Test Probe */}
-        <aside className="space-y-4 lg:col-span-4">
-          <div className="rounded-lg border border-[#31433B] bg-[#1D2C28] p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#31433B] pb-2.5">
-              <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#A6D6B5]">
-                <ShieldAlert className="h-3.5 w-3.5 text-[#D9A65A]" />
-                Predictive Corridor Risk Indicators
-              </span>
-            </div>
-            <div className="space-y-2.5">
-              {hotspots.map((h) => (
-                <div
-                  key={h.corridorName}
-                  className="rounded-md border border-[#31433B] bg-[#172522] p-3 space-y-1.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#F0F4EF]">{h.corridorName}</span>
-                    <HotspotBadge level={h.riskLevel} />
-                  </div>
-                  <p className="text-[11px] text-[#A0B1A7]">{h.rationale}</p>
-                  <div className="flex items-center justify-between font-mono text-[10px] text-[#A6D6B5]">
-                    <span>Latest 7d: {h.recent7dCount}</span>
-                    <span>Prior 7d: {h.previous7dCount}</span>
-                    <span className="text-[#D9A65A]">{h.frequencyDeltaLabel}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p className="text-[10px] text-[#D9A65A]">
-              Indicators prioritize ranger review queues; they do not predict or confirm harm.
-            </p>
-          </div>
-
-          {/* Coordinate Cluster Evaluator */}
-          <div className="rounded-lg border border-[#31433B] bg-[#1D2C28] p-4 space-y-3">
-            <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#78A88A]">
-              <Compass className="h-3.5 w-3.5" />
-              Known-Coordinate Cluster Probe
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="number"
-                step="0.0001"
-                value={probeLat}
-                onChange={(e) => setProbeLat(Number(e.target.value))}
-                className="rounded border border-[#31433B] bg-[#101B19] px-2.5 py-1.5 font-mono text-xs text-[#F0F4EF]"
-              />
-              <input
-                type="number"
-                step="0.0001"
-                value={probeLon}
-                onChange={(e) => setProbeLon(Number(e.target.value))}
-                className="rounded border border-[#31433B] bg-[#101B19] px-2.5 py-1.5 font-mono text-xs text-[#F0F4EF]"
-              />
-            </div>
-            <p className="font-mono text-[11px] text-[#A6D6B5]">
-              {nearbyMatches.length} observation(s) within 5.0 km & 14 days
-            </p>
-            <div className="space-y-1.5">
-              {nearbyMatches.map(({ obs, distanceKm }) => (
+      <PageStateBoundary
+        mode={viewMode}
+        onReset={() => setViewMode("ready")}
+        emptyIcon={GitBranch}
+        emptyTitle="No spatial-temporal clusters in active filter"
+        emptyDescription="Increase the spatial radius or log 2+ nearby real observations (or toggle Controlled Sample Test Mode)."
+      >
+        <div className="space-y-7">
+          {/* Engine Parameters & Real vs Controlled Sample Mode Controls */}
+          <div className="rounded-xl border border-cyan-400/25 bg-[#0B1522] p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="inline-flex rounded-lg border border-[#1E344B] bg-[#060D16] p-1">
                 <button
-                  key={obs.id}
-                  onClick={() => onInspectObservation(obs)}
-                  className="flex w-full items-center justify-between rounded border border-[#31433B] bg-[#172522] px-2.5 py-1.5 text-left text-[11px] hover:border-[#78A88A]"
+                  type="button"
+                  onClick={() => setIncludeControlledSamples(false)}
+                  className={`rounded-md px-3.5 py-2 text-xs font-semibold transition ${
+                    !includeControlledSamples
+                      ? "bg-gradient-to-r from-emerald-400 to-cyan-400 text-[#041017]"
+                      : "text-[#94A3B8] hover:text-white"
+                  }`}
                 >
-                  <span className="flex items-center gap-1.5 truncate text-[#F0F4EF]">
-                    <MapPin className="h-3 w-3 text-[#78A88A]" />
-                    {obs.id} · {obs.siteName}
-                  </span>
-                  <span className="font-mono text-[#A6D6B5]">{distanceKm} km</span>
+                  Real Saved Records Only ({realObservationCount})
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setIncludeControlledSamples(true)}
+                  className={`flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold transition ${
+                    includeControlledSamples
+                      ? "bg-gradient-to-r from-amber-400 to-orange-400 text-[#041017]"
+                      : "text-[#94A3B8] hover:text-white"
+                  }`}
+                >
+                  <FlaskConical className="h-3.5 w-3.5" />
+                  Include Controlled Samples (Test Mode)
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <label className="flex items-center gap-2 text-[#94A3B8]">
+                  <span>Proximity Radius:</span>
+                  <select
+                    value={radiusKm}
+                    onChange={(e) => setRadiusKm(Number(e.target.value))}
+                    className="rounded-md border border-[#1E344B] bg-[#060D16] px-2.5 py-1.5 font-mono text-xs text-[#F1F5F9]"
+                  >
+                    <option value={2}>2.0 km</option>
+                    <option value={5}>5.0 km</option>
+                    <option value={10}>10.0 km</option>
+                    <option value={25}>25.0 km</option>
+                  </select>
+                </label>
+                <label className="flex items-center gap-2 text-[#94A3B8]">
+                  <span>Time Window:</span>
+                  <select
+                    value={windowDays}
+                    onChange={(e) => setWindowDays(Number(e.target.value))}
+                    className="rounded-md border border-[#1E344B] bg-[#060D16] px-2.5 py-1.5 font-mono text-xs text-[#F1F5F9]"
+                  >
+                    <option value={7}>7 Days</option>
+                    <option value={14}>14 Days</option>
+                    <option value={30}>30 Days</option>
+                    <option value={90}>90 Days</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div className="grid gap-4 border-t border-[#1E344B] pt-4 sm:grid-cols-3">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-cyan-400">
+                  Comparison Factors
+                </span>
+                <p className="mt-1 font-display text-sm font-bold text-[#F1F5F9]">
+                  GPS ({radiusKm} km) · Category · Time ({windowDays}d) · Keywords
+                </p>
+              </div>
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-emerald-400">
+                  Detected Clusters
+                </span>
+                <p className="mt-1 font-display text-lg font-bold text-emerald-300">
+                  {computedClusters.length} Cluster{computedClusters.length === 1 ? "" : "s"} Found
+                </p>
+              </div>
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-amber-300">
+                  Active Record Scope
+                </span>
+                <p className="mt-1 text-xs text-[#F1F5F9]">
+                  {includeControlledSamples
+                    ? "Controlled Sample Test Mode enabled (samples clearly badged)."
+                    : "Evaluating real persisted observations only."}
+                </p>
+              </div>
             </div>
           </div>
-        </aside>
-      </div>
+
+          <div className="grid gap-6 xl:grid-cols-12">
+            {/* Left: Visual Connection Graph, Map & Timeline per Cluster */}
+            <div className="space-y-6 xl:col-span-8">
+              {computedClusters.length === 0 ? (
+                <EmptyState
+                  icon={GitBranch}
+                  title="No recurring clusters detected in current scope"
+                  description={
+                    includeControlledSamples
+                      ? "Widen the spatial radius or temporal window to detect multi-report associations."
+                      : "Fewer than 2 real saved submissions fall within this radius and window. Submit 2+ nearby real reports or switch to Controlled Sample Test Mode above."
+                  }
+                />
+              ) : (
+                computedClusters.map((pat) => (
+                  <MemoryClusterView
+                    key={pat.id}
+                    pattern={pat}
+                    supportingObservations={observations.filter((o) =>
+                      pat.supportingObservationIds.includes(o.id)
+                    )}
+                    brief={briefByPattern[pat.id]}
+                    isSynthesizing={synthesizingId === pat.id}
+                    onSynthesizeBrief={onSynthesizeBrief}
+                    onInspectObservation={onInspectObservation}
+                  />
+                ))
+              )}
+            </div>
+
+            {/* Right: Corridor Risk Indicators + Known-Coordinate Test Probe */}
+            <aside className="space-y-5 xl:col-span-4">
+              <div className="space-y-4 rounded-xl border border-[#1E344B] bg-[#101E2E] p-5">
+                <div className="flex items-center justify-between border-b border-[#1E344B] pb-3">
+                  <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-cyan-300">
+                    <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
+                    Corridor Activity Indicators
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {hotspots.map((h) => (
+                    <div
+                      key={h.corridorName}
+                      className="space-y-2 rounded-lg border border-[#1E344B] bg-[#0B1522] p-3.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#F1F5F9]">
+                          {h.corridorName}
+                        </span>
+                        <HotspotBadge level={h.riskLevel} />
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-[#94A3B8]">{h.rationale}</p>
+                      <div className="flex items-center justify-between font-mono text-[10px] text-emerald-300">
+                        <span>Latest 7d: {h.recent7dCount}</span>
+                        <span>Prior 7d: {h.previous7dCount}</span>
+                        <span className="text-amber-300">{h.frequencyDeltaLabel}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[11px] leading-relaxed text-amber-300">
+                  Indicators help prioritize human review queues; they do not confirm environmental
+                  damage or shared causation.
+                </p>
+              </div>
+
+              {/* Coordinate Cluster Evaluator */}
+              <div className="space-y-3.5 rounded-xl border border-[#1E344B] bg-[#101E2E] p-5">
+                <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-cyan-400">
+                  <Compass className="h-3.5 w-3.5" />
+                  Coordinate Proximity Probe
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="number"
+                    step="0.0001"
+                    value={probeLat}
+                    onChange={(e) => setProbeLat(Number(e.target.value))}
+                    aria-label="Probe latitude"
+                    className="rounded-md border border-[#1E344B] bg-[#060D16] px-2.5 py-1.5 font-mono text-xs text-[#F1F5F9]"
+                  />
+                  <input
+                    type="number"
+                    step="0.0001"
+                    value={probeLon}
+                    onChange={(e) => setProbeLon(Number(e.target.value))}
+                    aria-label="Probe longitude"
+                    className="rounded-md border border-[#1E344B] bg-[#060D16] px-2.5 py-1.5 font-mono text-xs text-[#F1F5F9]"
+                  />
+                </div>
+                <p className="font-mono text-[11px] text-emerald-300">
+                  {nearbyMatches.length} observation(s) within {radiusKm} km &amp; {windowDays}d
+                </p>
+                <div className="space-y-1.5">
+                  {nearbyMatches.map(({ obs, distanceKm }) => (
+                    <button
+                      type="button"
+                      key={obs.id}
+                      onClick={() => onInspectObservation(obs)}
+                      className="flex w-full items-center justify-between rounded-lg border border-[#1E344B] bg-[#0B1522] px-3 py-2 text-left text-[11px] hover:border-cyan-400/60"
+                    >
+                      <span className="flex items-center gap-1.5 truncate text-[#F1F5F9]">
+                        <MapPin className="h-3 w-3 text-cyan-400" />
+                        {obs.id} · {obs.siteName}
+                      </span>
+                      <span className="font-mono text-emerald-300">{distanceKm} km</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </PageStateBoundary>
     </div>
   );
 };

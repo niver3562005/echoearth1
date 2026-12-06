@@ -1,18 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <rect width="128" height="128" rx="28" fill="#101B19" />
-  <rect x="6" y="6" width="116" height="116" rx="24" stroke="#31433B" stroke-width="2" />
-  <circle cx="64" cy="64" r="36" stroke="#78A88A" stroke-width="4" />
-  <ellipse cx="64" cy="64" rx="17" ry="36" stroke="#78A88A" stroke-opacity="0.45" stroke-width="3" />
-  <path d="M30 64H98" stroke="#78A88A" stroke-opacity="0.45" stroke-width="3" />
+  <defs>
+    <linearGradient id="eeIconGrad" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981" />
+      <stop offset="55%" stop-color="#06B6D4" />
+      <stop offset="100%" stop-color="#8B5CF6" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="#060D16" />
+  <rect x="6" y="6" width="116" height="116" rx="24" stroke="#1E344B" stroke-width="2" />
+  <circle cx="64" cy="64" r="36" stroke="url(#eeIconGrad)" stroke-width="5" />
+  <ellipse cx="64" cy="64" rx="17" ry="36" stroke="#22D3EE" stroke-opacity="0.45" stroke-width="3" />
+  <path d="M30 64H98" stroke="#34D399" stroke-opacity="0.45" stroke-width="3" />
   <path
     d="M66 78C82 78 94 66 94 50C78 50 66 62 66 78Z"
-    fill="#A6D6B5"
-    fill-opacity="0.92"
+    fill="#34D399"
+    fill-opacity="0.95"
   />
-  <path
-    d="M66 78C66 66 76 57 86 55"
-    stroke="#101B19"
-    stroke-width="3.5"
-    stroke-linecap="round"
-  />
+  <circle cx="48" cy="48" r="6" fill="#22D3EE" />
 </svg>

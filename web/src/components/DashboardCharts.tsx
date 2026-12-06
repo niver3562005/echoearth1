@@ -29,7 +29,7 @@ export const ActivityTrendChart: React.FC<{ observations: ObservationRecord[] }>
 
   const maxCount = Math.max(3, ...buckets.map((b) => b.total));
   const width = 560;
-  const height = 190;
+  const height = 195;
   const padLeft = 28;
   const padRight = 14;
   const padTop = 16;
@@ -52,23 +52,23 @@ export const ActivityTrendChart: React.FC<{ observations: ObservationRecord[] }>
       : "";
 
   return (
-    <div className="rounded-lg border border-[#31433B] bg-[#1D2C28] p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#31433B] pb-3">
+    <div className="rounded-xl border border-[#1E344B] bg-[#101E2E] p-5 shadow-md">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E344B] pb-3.5">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#78A88A]">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-cyan-400">
             Temporal Telemetry
           </p>
-          <h2 className="font-display text-base font-semibold text-[#F0F4EF]">
+          <h2 className="font-display text-base font-semibold text-[#F1F5F9]">
             Environmental Observation Activity (7-Day Window)
           </h2>
         </div>
-        <div className="flex items-center gap-4 font-mono text-[11px] text-[#A0B1A7]">
+        <div className="flex items-center gap-4 font-mono text-[11px] text-[#94A3B8]">
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#A6D6B5]" />
+            <span className="h-2 w-2 rounded-full bg-cyan-400" />
             Reports Logged
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#D9A65A]" />
+            <span className="h-2 w-2 rounded-full bg-amber-400" />
             Pending Review
           </span>
         </div>
@@ -78,8 +78,13 @@ export const ActivityTrendChart: React.FC<{ observations: ObservationRecord[] }>
         <svg viewBox={`0 0 ${width} ${height}`} className="h-52 w-full">
           <defs>
             <linearGradient id="echoActivityFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#78A88A" stopOpacity="0.34" />
-              <stop offset="100%" stopColor="#78A88A" stopOpacity="0.02" />
+              <stop offset="0%" stopColor="#06B6D4" stopOpacity="0.38" />
+              <stop offset="100%" stopColor="#10B981" stopOpacity="0.02" />
+            </linearGradient>
+            <linearGradient id="echoActivityLine" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#10B981" />
+              <stop offset="50%" stopColor="#06B6D4" />
+              <stop offset="100%" stopColor="#38BDF8" />
             </linearGradient>
           </defs>
 
@@ -93,7 +98,7 @@ export const ActivityTrendChart: React.FC<{ observations: ObservationRecord[] }>
                   y1={y}
                   x2={width - padRight}
                   y2={y}
-                  stroke="#31433B"
+                  stroke="#1E344B"
                   strokeDasharray="3 4"
                   strokeWidth="1"
                 />
@@ -101,7 +106,7 @@ export const ActivityTrendChart: React.FC<{ observations: ObservationRecord[] }>
                   x={padLeft - 8}
                   y={y + 3}
                   textAnchor="end"
-                  fill="#A0B1A7"
+                  fill="#94A3B8"
                   fontSize="10"
                   fontFamily="JetBrains Mono"
                 >
@@ -116,8 +121,8 @@ export const ActivityTrendChart: React.FC<{ observations: ObservationRecord[] }>
             <path
               d={linePath}
               fill="none"
-              stroke="#A6D6B5"
-              strokeWidth="2.2"
+              stroke="url(#echoActivityLine)"
+              strokeWidth="2.6"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -138,24 +143,24 @@ export const ActivityTrendChart: React.FC<{ observations: ObservationRecord[] }>
                     y={padTop + chartH - barH}
                     width={12}
                     height={barH}
-                    rx={2}
-                    fill="#D9A65A"
-                    fillOpacity="0.32"
+                    rx={3}
+                    fill="#F59E0B"
+                    fillOpacity="0.38"
                   />
                 )}
                 <circle
                   cx={p.x}
                   cy={p.y}
-                  r={hoveredIdx === i ? 5.5 : 3.8}
-                  fill="#101B19"
-                  stroke="#A6D6B5"
-                  strokeWidth="2"
+                  r={hoveredIdx === i ? 6 : 4.2}
+                  fill="#060D16"
+                  stroke="#22D3EE"
+                  strokeWidth="2.2"
                 />
                 <text
                   x={p.x}
                   y={height - 8}
                   textAnchor="middle"
-                  fill="#A0B1A7"
+                  fill="#94A3B8"
                   fontSize="10"
                   fontFamily="JetBrains Mono"
                 >
@@ -168,9 +173,9 @@ export const ActivityTrendChart: React.FC<{ observations: ObservationRecord[] }>
       </div>
 
       {hoveredIdx !== null && points[hoveredIdx] && (
-        <div className="mt-2 flex items-center justify-between rounded-md border border-[#31433B] bg-[#172522] px-3 py-1.5 font-mono text-[11px]">
-          <span className="text-[#F0F4EF]">{points[hoveredIdx].label}</span>
-          <span className="text-[#A6D6B5]">
+        <div className="mt-2 flex items-center justify-between rounded-lg border border-cyan-400/30 bg-[#0B1522] px-3.5 py-2 font-mono text-[11px]">
+          <span className="text-white">{points[hoveredIdx].label}</span>
+          <span className="text-cyan-300">
             Total: {points[hoveredIdx].total} · Verified: {points[hoveredIdx].verified} · Pending:{" "}
             {points[hoveredIdx].pending}
           </span>
@@ -209,17 +214,17 @@ export const CategoryDistributionDonut: React.FC<{ observations: ObservationReco
   let cumulativeOffset = 0;
 
   return (
-    <div className="flex h-full flex-col justify-between rounded-lg border border-[#31433B] bg-[#1D2C28] p-5">
-      <div className="border-b border-[#31433B] pb-3">
-        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#78A88A]">
+    <div className="flex h-full flex-col justify-between rounded-xl border border-[#1E344B] bg-[#101E2E] p-5 shadow-md">
+      <div className="border-b border-[#1E344B] pb-3.5">
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-violet-400">
           Signal Taxonomy
         </p>
-        <h2 className="font-display text-base font-semibold text-[#F0F4EF]">
+        <h2 className="font-display text-base font-semibold text-[#F1F5F9]">
           Category Distribution
         </h2>
       </div>
 
-      <div className="my-4 flex flex-col items-center gap-5 sm:flex-row">
+      <div className="my-4 flex flex-col items-center gap-6 sm:flex-row">
         <div className="relative h-40 w-40 flex-shrink-0">
           <svg viewBox="0 0 144 144" className="h-full w-full -rotate-90">
             <circle
@@ -227,7 +232,7 @@ export const CategoryDistributionDonut: React.FC<{ observations: ObservationReco
               cy="72"
               r={radius}
               fill="none"
-              stroke="#253630"
+              stroke="#16293E"
               strokeWidth="16"
             />
             {breakdown.map((slice) => {
@@ -251,14 +256,14 @@ export const CategoryDistributionDonut: React.FC<{ observations: ObservationReco
             })}
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="font-display text-2xl font-bold text-[#F0F4EF]">{totalCount}</span>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[#A0B1A7]">
+            <span className="font-display text-2xl font-bold text-white">{totalCount}</span>
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
               Records
             </span>
           </div>
         </div>
 
-        <div className="w-full space-y-2">
+        <div className="w-full space-y-2.5">
           {breakdown.map((item) => (
             <div
               key={item.category}
@@ -269,9 +274,9 @@ export const CategoryDistributionDonut: React.FC<{ observations: ObservationReco
                   className="h-2.5 w-2.5 flex-shrink-0 rounded-sm"
                   style={{ backgroundColor: item.color }}
                 />
-                <span className="truncate text-[#F0F4EF]">{item.shortLabel}</span>
+                <span className="truncate text-[#F1F5F9]">{item.shortLabel}</span>
               </div>
-              <span className="font-mono text-[11px] text-[#A0B1A7]">
+              <span className="font-mono text-[11px] text-[#94A3B8]">
                 {item.count} ({item.percent}%)
               </span>
             </div>
@@ -279,7 +284,7 @@ export const CategoryDistributionDonut: React.FC<{ observations: ObservationReco
         </div>
       </div>
 
-      <p className="border-t border-[#31433B] pt-2.5 text-[11px] text-[#A0B1A7]">
+      <p className="border-t border-[#1E344B] pt-2.5 text-[11px] text-[#94A3B8]">
         Computed directly from active live and controlled-sample session records.
       </p>
     </div>

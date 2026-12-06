@@ -4,8 +4,8 @@
   "description": "Listen to the Environment. Understand Its Changes. Protect What Matters.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#101B19",
-  "theme_color": "#101B19",
+  "background_color": "#060D16",
+  "theme_color": "#060D16",
   "icons": [
     {
       "src": "/echoearth-icon.svg",

@@ -21,6 +21,7 @@ class ReviewStatus(str, Enum):
     IN_REVIEW = "IN_REVIEW"
     HUMAN_VERIFIED = "HUMAN_VERIFIED"
     NEEDS_MORE_EVIDENCE = "NEEDS_MORE_EVIDENCE"
+    DISMISSED = "DISMISSED"
 
 
 class ProcessingStatus(str, Enum):
@@ -122,6 +123,20 @@ class AnalyzeObservationResult(BaseModel):
     nearest_reserve_name: str
     nearest_reserve_distance_km: float
     stored_in_firestore: bool = False
+    stored_in_sql: bool = True
+
+
+class ManualObservationCreateRequest(BaseModel):
+    description: str = Field(..., min_length=1, max_length=2000)
+    language_code: str = Field(default="EN")
+    selected_category: Optional[ObservationCategory] = None
+    latitude: float = Field(..., ge=-90.0, le=90.0)
+    longitude: float = Field(..., ge=-180.0, le=180.0)
+    site_name: str = Field(default="Sri Lanka Field Site", max_length=150)
+    district: str = Field(default="Colombo", max_length=100)
+    has_photo: bool = False
+    has_audio: bool = False
+    audio_duration_sec: Optional[int] = None
 
 
 class ObservationSummaryInput(BaseModel):
@@ -203,7 +218,12 @@ class TrilingualBriefResponse(BaseModel):
 
 class ReviewUpdateRequest(BaseModel):
     new_status: ReviewStatus
+    corrected_category: Optional[ObservationCategory] = None
     reviewer_note: Optional[str] = Field(default=None, max_length=500)
+    dismiss_reason: Optional[str] = Field(default=None, max_length=500)
+    reviewer_id: Optional[str] = Field(default=None, max_length=128)
+    reviewer_name: Optional[str] = Field(default=None, max_length=120)
+    observation_snapshot: Optional[dict] = None
 
 
 class ReviewCorrectionRequest(BaseModel):
@@ -211,6 +231,8 @@ class ReviewCorrectionRequest(BaseModel):
     corrected_category: ObservationCategory
     review_status: ReviewStatus
     reviewer_note: Optional[str] = Field(default=None, max_length=500)
+    reviewer_id: Optional[str] = Field(default=None, max_length=128)
+    reviewer_name: Optional[str] = Field(default=None, max_length=120)
     evidence_quality_score: int = Field(default=70, ge=0, le=100)
     model_identifier: str = Field(default="gemini-2.5-flash", max_length=100)
 

@@ -12,15 +12,15 @@ export const PipelineLoadingState: React.FC<{ activeStepIndex: number }> = ({
   activeStepIndex
 }) => {
   return (
-    <div className="rounded-lg border border-[#78A88A]/40 bg-[#172522] p-5">
-      <div className="flex items-center justify-between border-b border-[#31433B] pb-3">
+    <div className="rounded-xl border border-cyan-400/40 bg-[#0B1522] p-5">
+      <div className="flex items-center justify-between border-b border-[#1E344B] pb-3">
         <div className="flex items-center gap-2.5">
-          <Loader2 className="h-4 w-4 animate-spin text-[#A6D6B5]" />
-          <span className="font-mono text-xs uppercase tracking-wider text-[#F0F4EF]">
+          <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+          <span className="font-mono text-xs uppercase tracking-wider text-white">
             Running EchoEarth Intelligence Pipeline
           </span>
         </div>
-        <span className="font-mono text-[11px] text-[#78A88A]">LIVE BACKEND REQUEST</span>
+        <span className="font-mono text-[11px] text-emerald-400">LIVE BACKEND REQUEST</span>
       </div>
 
       <div className="mt-4 space-y-3">
@@ -31,26 +31,26 @@ export const PipelineLoadingState: React.FC<{ activeStepIndex: number }> = ({
             <div key={step.key} className="flex items-start gap-3">
               <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center">
                 {isDone ? (
-                  <CheckCircle2 className="h-4 w-4 text-[#78A88A]" />
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                 ) : isCurrent ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#D9A65A]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
                 ) : (
-                  <span className="h-2 w-2 rounded-full bg-[#31433B]" />
+                  <span className="h-2 w-2 rounded-full bg-[#1E344B]" />
                 )}
               </div>
               <div>
                 <p
                   className={`text-xs font-medium ${
                     isCurrent
-                      ? "text-[#F0F4EF]"
+                      ? "text-white"
                       : isDone
-                        ? "text-[#A6D6B5]"
-                        : "text-[#A0B1A7]/70"
+                        ? "text-emerald-300"
+                        : "text-[#94A3B8]/70"
                   }`}
                 >
                   {step.label}
                 </p>
-                <p className="text-[11px] text-[#A0B1A7]">{step.detail}</p>
+                <p className="text-[11px] text-[#94A3B8]">{step.detail}</p>
               </div>
             </div>
           );
@@ -65,11 +65,11 @@ export const SkeletonCards: React.FC<{ count?: number }> = ({ count = 2 }) => (
     {Array.from({ length: count }).map((_, i) => (
       <div
         key={i}
-        className="animate-pulse rounded-lg border border-[#31433B] bg-[#1D2C28] p-4 space-y-3"
+        className="animate-pulse rounded-xl border border-[#1E344B] bg-[#101E2E] p-4 space-y-3"
       >
-        <div className="h-3 w-24 rounded bg-[#253630]" />
-        <div className="h-4 w-3/4 rounded bg-[#253630]" />
-        <div className="h-3 w-full rounded bg-[#253630]" />
+        <div className="h-3 w-24 rounded bg-[#16293E]" />
+        <div className="h-4 w-3/4 rounded bg-[#16293E]" />
+        <div className="h-3 w-full rounded bg-[#16293E]" />
       </div>
     ))}
   </div>

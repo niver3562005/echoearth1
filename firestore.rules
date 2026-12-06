@@ -42,7 +42,8 @@ service cloud.firestore {
         'PENDING_HUMAN_REVIEW',
         'IN_REVIEW',
         'HUMAN_VERIFIED',
-        'NEEDS_MORE_EVIDENCE'
+        'NEEDS_MORE_EVIDENCE',
+        'DISMISSED'
       ];
     }
 
@@ -70,7 +71,14 @@ service cloud.firestore {
         data.hasAudio is bool &&
         (!('audioDurationSec' in data) || (data.audioDurationSec is int && data.audioDurationSec >= 0 && data.audioDurationSec <= 600)) &&
         (!('photoThumbnailBase64' in data) || (data.photoThumbnailBase64 is string && data.photoThumbnailBase64.size() <= 350000)) &&
+        (!('photoStorageUrl' in data) || (data.photoStorageUrl is string && data.photoStorageUrl.size() <= 1000)) &&
+        (!('photoStoragePath' in data) || (data.photoStoragePath is string && data.photoStoragePath.size() <= 300)) &&
+        (!('audioStorageUrl' in data) || (data.audioStorageUrl is string && data.audioStorageUrl.size() <= 1000)) &&
+        (!('audioStoragePath' in data) || (data.audioStoragePath is string && data.audioStoragePath.size() <= 300)) &&
         (!('reviewerNote' in data) || (data.reviewerNote is string && data.reviewerNote.size() <= 500)) &&
+        (!('dismissReason' in data) || (data.dismissReason is string && data.dismissReason.size() <= 500)) &&
+        (!('observedAtLabel' in data) || (data.observedAtLabel is string && data.observedAtLabel.size() <= 100)) &&
+        (!('createdEpochMs' in data) || (data.createdEpochMs is int && data.createdEpochMs >= 0)) &&
         (!('evidenceQualityScore' in data) || (data.evidenceQualityScore is int && data.evidenceQualityScore >= 0 && data.evidenceQualityScore <= 100)) &&
         (!('evidenceQualityRating' in data) || data.evidenceQualityRating in ['HIGH', 'MODERATE', 'LOW', 'INSUFFICIENT']) &&
         (!('multimodalConsistencyStatus' in data) || data.multimodalConsistencyStatus in ['SUPPORTED', 'PARTIALLY_SUPPORTED', 'CONTRADICTORY', 'SINGLE_MODALITY']) &&
@@ -78,7 +86,11 @@ service cloud.firestore {
         (!('imageFindings' in data) || (data.imageFindings is list && data.imageFindings.size() <= 10)) &&
         (!('audioFindings' in data) || (data.audioFindings is list && data.audioFindings.size() <= 10)) &&
         (!('textFindings' in data) || (data.textFindings is list && data.textFindings.size() <= 10)) &&
+        (!('acousticEnergyBars' in data) || (data.acousticEnergyBars is list && data.acousticEnergyBars.size() <= 32)) &&
         (!('hotspotRiskLevel' in data) || data.hotspotRiskLevel in ['BASELINE', 'ELEVATED', 'HIGH_REVIEW_PRIORITY']) &&
+        (!('nearestReserveName' in data) || (data.nearestReserveName is string && data.nearestReserveName.size() <= 150)) &&
+        (!('nearestReserveDistanceKm' in data) || (data.nearestReserveDistanceKm is number && data.nearestReserveDistanceKm >= 0.0)) &&
+        (!('pipelineStagesExecuted' in data) || (data.pipelineStagesExecuted is list && data.pipelineStagesExecuted.size() <= 12)) &&
         (!('schemaVersion' in data) || (data.schemaVersion is string && data.schemaVersion.size() <= 40));
     }
 
@@ -132,6 +144,16 @@ service cloud.firestore {
         data.schemaVersion is string && data.schemaVersion.size() >= 3 && data.schemaVersion.size() <= 40;
     }
 
+    function isValidAuditEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.observationId is string && data.observationId.size() >= 1 && data.observationId.size() <= 128 &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 64 &&
+        isValidReviewStatus(data.fromStatus) &&
+        isValidReviewStatus(data.toStatus) &&
+        data.note is string && data.note.size() <= 500 &&
+        data.timestampIso is string && data.timestampIso.size() >= 5 && data.timestampIso.size() <= 64;
+    }
+
     match /users/{userId}/observations/{observationId} {
       allow get: if isOwner(userId) && isValidId(observationId);
       allow list: if isOwner(userId);
@@ -153,11 +175,16 @@ service cloud.firestore {
                          'latitude', 'longitude', 'siteName', 'district',
                          'reviewStatus', 'dataOrigin', 'requiresHumanReview',
                          'hasPhoto', 'hasAudio', 'audioDurationSec',
-                         'photoThumbnailBase64', 'reviewerNote', 'createdAt', 'updatedAt',
+                         'photoThumbnailBase64', 'photoStorageUrl', 'photoStoragePath',
+                         'audioStorageUrl', 'audioStoragePath',
+                         'reviewerNote', 'dismissReason', 'observedAtLabel', 'createdEpochMs',
+                         'createdAt', 'updatedAt',
                          'evidenceQualityScore', 'evidenceQualityRating',
                          'multimodalConsistencyStatus', 'multimodalConflicts',
                          'imageFindings', 'audioFindings', 'textFindings',
-                         'hotspotRiskLevel', 'schemaVersion'
+                         'acousticEnergyBars', 'hotspotRiskLevel',
+                         'nearestReserveName', 'nearestReserveDistanceKm',
+                         'pipelineStagesExecuted', 'schemaVersion'
                        ]) &&
                        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
@@ -170,7 +197,9 @@ service cloud.firestore {
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['reviewStatus', 'reviewerNote', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'reviewStatus', 'reviewerNote', 'dismissReason', 'category', 'updatedAt'
+                       ]);
 
       allow delete: if isOwner(userId) && isValidId(observationId);
     }
@@ -257,6 +286,26 @@ service cloud.firestore {
                        ]) &&
                        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                        isValidReviewCorrection(incoming(), userId);
+
+      allow update, delete: if false;
+    }
+
+    match /users/{userId}/auditHistory/{auditId} {
+      allow get: if isOwner(userId) && isValidId(auditId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(auditId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'observationId', 'action', 'fromStatus',
+                         'toStatus', 'note', 'timestampIso', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'observationId', 'action', 'fromStatus',
+                         'toStatus', 'note', 'timestampIso', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidAuditEntry(incoming(), userId);
 
       allow update, delete: if false;
     }

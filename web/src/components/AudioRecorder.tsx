@@ -1,5 +1,32 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AudioLines, Mic, Square, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, AudioLines, Mic, Square, Trash2, Upload } from "lucide-react";
+
+const ALLOWED_AUDIO_MIMES = new Set([
+  "audio/wav",
+  "audio/x-wav",
+  "audio/wave",
+  "audio/mp3",
+  "audio/mpeg",
+  "audio/ogg",
+  "audio/flac",
+  "audio/aac",
+  "audio/aiff",
+  "audio/webm",
+  "audio/mp4",
+  "audio/x-m4a"
+]);
+const GEMINI_NATIVE_AUDIO_MIMES = new Set([
+  "audio/wav",
+  "audio/x-wav",
+  "audio/wave",
+  "audio/mp3",
+  "audio/mpeg",
+  "audio/aiff",
+  "audio/aac",
+  "audio/ogg",
+  "audio/flac"
+]);
+const MAX_AUDIO_SIZE_BYTES = 18 * 1024 * 1024;
 
 interface AudioRecorderProps {
   audioBlob: Blob | null;
@@ -44,6 +71,9 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
     };
   }, []);
 
+  const baseMime = (audioBlob?.type || "").split(";")[0].trim().toLowerCase();
+  const isFallbackFormat = Boolean(audioBlob && !GEMINI_NATIVE_AUDIO_MIMES.has(baseMime));
+
   const stopRecording = () => {
     if (recorderRef.current && recorderRef.current.state !== "inactive") {
       recorderRef.current.stop();
@@ -62,7 +92,6 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
       let localSeconds = 0;
       setElapsed(0);
 
-      // Web Audio live envelope meter
       const ctx = new AudioContext();
       audioCtxRef.current = ctx;
       const src = ctx.createMediaStreamSource(stream);
@@ -86,9 +115,11 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
       rec.onstop = () => {
         const mimeType =
           rec.mimeType ||
-          (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported("audio/webm")
-            ? "audio/webm"
-            : "audio/mp4");
+          (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported("audio/ogg")
+            ? "audio/ogg"
+            : typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported("audio/webm")
+              ? "audio/webm"
+              : "audio/mp4");
         const blob = new Blob(chunksRef.current, { type: mimeType });
         onAudioChange(blob, Math.max(1, localSeconds));
         stream.getTracks().forEach((t) => t.stop());
@@ -108,13 +139,28 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
         }
       }, 1000);
     } catch {
-      setMicError("Microphone permission unavailable in this browser; upload an audio clip instead.");
+      setMicError("Microphone permission unavailable in this browser; upload a WAV, MP3, OGG, or FLAC audio clip.");
     }
   };
 
   const handleFileUpload = (file?: File | null) => {
     if (!file) return;
     setMicError(null);
+
+    const normMime = (file.type || "").split(";")[0].trim().toLowerCase();
+    if (!ALLOWED_AUDIO_MIMES.has(normMime) && !normMime.startsWith("audio/")) {
+      setMicError(
+        `Unsupported audio file type (${file.type || "unknown"}). Upload WAV, MP3, OGG, FLAC, AAC, or WEBM.`
+      );
+      return;
+    }
+    if (file.size > MAX_AUDIO_SIZE_BYTES) {
+      setMicError(
+        `Audio file is ${(file.size / (1024 * 1024)).toFixed(1)} MB; maximum allowed payload is 18 MB.`
+      );
+      return;
+    }
+
     const probeUrl = URL.createObjectURL(file);
     const probeAudio = new Audio(probeUrl);
     probeAudio.onloadedmetadata = () => {
@@ -131,30 +177,36 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
   };
 
   return (
-    <div className="rounded-lg border border-[#31433B] bg-[#172522] p-4 space-y-3">
+    <div className="rounded-xl border border-[#1E344B] bg-[#101E2E] p-4 space-y-3">
       <div className="flex items-center justify-between">
-        <span className="flex items-center gap-2 text-xs font-semibold text-[#F0F4EF]">
-          <AudioLines className="h-4 w-4 text-[#A6D6B5]" />
+        <span className="flex items-center gap-2 text-xs font-semibold text-[#F1F5F9]">
+          <AudioLines className="h-4 w-4 text-violet-400" />
           Environmental Audio Evidence
         </span>
-        <span className="font-mono text-[10px] text-[#A0B1A7]">
+        <span className="font-mono text-[10px] text-[#94A3B8]">
           {isRecording
             ? `REC ${String(elapsed).padStart(2, "0")}s / 30s`
             : audioBlob
               ? `READY · ${durationSec}s · ${Math.max(1, Math.round(audioBlob.size / 1024))} KB`
-              : "NO AUDIO ATTACHED"}
+              : "WAV, MP3, OGG, FLAC (MAX 18 MB)"}
         </span>
       </div>
 
-      {/* Acoustic Energy Bar Visualizer */}
-      <div className="flex h-12 items-end gap-1 rounded-md border border-[#31433B] bg-[#101B19] px-3 py-2">
+      {/* Vibrant Acoustic Energy Bar Visualizer */}
+      <div className="flex h-12 items-end gap-1 rounded-lg border border-[#1E344B] bg-[#060D16] px-3 py-2">
         {bars.map((val, idx) => (
           <div
             key={idx}
             className={`flex-1 rounded-sm transition-all duration-100 ${
-              isRecording ? "bg-[#D9A65A]" : audioBlob ? "bg-[#78A88A]" : "bg-[#253630]"
+              isRecording
+                ? "bg-gradient-to-t from-violet-500 to-amber-400"
+                : audioBlob
+                  ? "bg-gradient-to-t from-violet-500 to-cyan-400"
+                  : "bg-[#16293E]"
             }`}
-            style={{ height: `${isRecording ? val : audioBlob ? Math.max(20, (idx % 5) * 14 + 25) : 14}%` }}
+            style={{
+              height: `${isRecording ? val : audioBlob ? Math.max(20, (idx % 5) * 14 + 25) : 14}%`
+            }}
           />
         ))}
       </div>
@@ -163,32 +215,38 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
         <button
           type="button"
           onClick={isRecording ? stopRecording : startRecording}
-          className={`flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition ${
+          className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition ${
             isRecording
-              ? "bg-[#D9786C] text-[#101B19]"
-              : "border border-[#78A88A]/45 bg-[#1D2C28] text-[#A6D6B5] hover:bg-[#253630]"
+              ? "bg-rose-500 text-white"
+              : "border border-violet-400/45 bg-violet-500/12 text-violet-200 hover:bg-violet-500/20"
           }`}
         >
           {isRecording ? <Square className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
           {isRecording ? "Stop Recording" : "Record Microphone"}
         </button>
 
-        <label className="flex cursor-pointer items-center gap-1.5 rounded-md border border-[#31433B] bg-[#1D2C28] px-3 py-2 text-xs text-[#F0F4EF] hover:border-[#78A88A]">
-          <Upload className="h-3.5 w-3.5 text-[#78A88A]" />
+        <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#1E344B] bg-[#0B1522] px-3 py-2 text-xs text-[#F1F5F9] hover:border-cyan-400">
+          <Upload className="h-3.5 w-3.5 text-cyan-400" />
           Upload Audio
           <input
             type="file"
             accept="audio/*"
             className="hidden"
-            onChange={(e) => handleFileUpload(e.target.files?.[0])}
+            onChange={(e) => {
+              handleFileUpload(e.target.files?.[0]);
+              e.currentTarget.value = "";
+            }}
           />
         </label>
 
         {audioBlob && (
           <button
             type="button"
-            onClick={() => onAudioChange(null, 0)}
-            className="ml-auto flex items-center gap-1 rounded-md border border-[#D9786C]/40 bg-[#D9786C]/10 px-2.5 py-2 text-xs text-[#D9786C]"
+            onClick={() => {
+              setMicError(null);
+              onAudioChange(null, 0);
+            }}
+            className="ml-auto flex items-center gap-1 rounded-lg border border-rose-400/40 bg-rose-500/10 px-2.5 py-2 text-xs text-rose-300"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Clear
@@ -196,11 +254,20 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
         )}
       </div>
 
-      {playbackUrl && (
-        <audio controls src={playbackUrl} className="h-8 w-full accent-[#78A88A]" />
+      {playbackUrl && <audio controls src={playbackUrl} className="h-8 w-full accent-cyan-400" />}
+
+      {isFallbackFormat && (
+        <div className="flex items-start gap-2 rounded-md border border-amber-400/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-300">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+          <span>
+            Container format ({baseMime || "unknown"}) is outside Gemini native audio formats
+            (WAV/MP3/OGG/FLAC/AAC). Stage 1 local waveform bars and manual reviewer playback will be
+            used honestly without fabricating AI audio claims.
+          </span>
+        </div>
       )}
 
-      {micError && <p className="text-[11px] text-[#D9A65A]">{micError}</p>}
+      {micError && <p className="text-[11px] text-rose-300">{micError}</p>}
     </div>
   );
 };

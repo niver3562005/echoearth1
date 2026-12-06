@@ -18,8 +18,8 @@ export const CategoryPill: React.FC<{ category: ObservationCategory; compact?: b
     <span
       className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium"
       style={{
-        borderColor: `${meta.color}40`,
-        backgroundColor: `${meta.color}14`,
+        borderColor: `${meta.color}4D`,
+        backgroundColor: `${meta.color}1A`,
         color: meta.color
       }}
     >
@@ -33,23 +33,23 @@ export const ReviewStatusBadge: React.FC<{ status: ReviewStatus }> = ({ status }
   const config: Record<ReviewStatus, { label: string; classes: string }> = {
     HUMAN_VERIFIED: {
       label: "Human Verified",
-      classes: "border-[#78A88A]/40 bg-[#78A88A]/15 text-[#A6D6B5]"
+      classes: "border-emerald-400/45 bg-emerald-500/15 text-emerald-300"
     },
     IN_REVIEW: {
       label: "In Human Review",
-      classes: "border-[#D9A65A]/40 bg-[#D9A65A]/15 text-[#D9A65A]"
+      classes: "border-cyan-400/45 bg-cyan-500/15 text-cyan-300"
     },
     PENDING_HUMAN_REVIEW: {
       label: "Pending Review",
-      classes: "border-[#D9A65A]/40 bg-[#D9A65A]/10 text-[#D9A65A]"
+      classes: "border-amber-400/45 bg-amber-500/12 text-amber-300"
     },
     NEEDS_MORE_EVIDENCE: {
       label: "Needs Evidence",
-      classes: "border-[#D9786C]/40 bg-[#D9786C]/15 text-[#D9786C]"
+      classes: "border-rose-400/45 bg-rose-500/15 text-rose-300"
     },
     DISMISSED: {
       label: "Dismissed",
-      classes: "border-[#31433B] bg-[#253630] text-[#A0B1A7]"
+      classes: "border-[#1E344B] bg-[#16293E] text-[#94A3B8]"
     }
   };
   const { label, classes } = config[status];
@@ -66,15 +66,15 @@ export const OriginBadge: React.FC<{ origin: DataOrigin }> = ({ origin }) => {
   const map: Record<DataOrigin, { label: string; classes: string }> = {
     LIVE_GEMINI: {
       label: "LIVE GEMINI",
-      classes: "border-[#78A88A]/45 bg-[#78A88A]/15 text-[#A6D6B5]"
+      classes: "border-cyan-400/45 bg-cyan-500/15 text-cyan-300"
     },
     CONTROLLED_SAMPLE: {
       label: "CONTROLLED SAMPLE",
-      classes: "border-[#D9A65A]/35 bg-[#D9A65A]/10 text-[#D9A65A]"
+      classes: "border-amber-400/40 bg-amber-500/10 text-amber-300"
     },
     MANUAL_FALLBACK: {
       label: "MANUAL FALLBACK",
-      classes: "border-[#31433B] bg-[#253630] text-[#A0B1A7]"
+      classes: "border-[#1E344B] bg-[#16293E] text-[#94A3B8]"
     }
   };
   const { label, classes } = map[origin];
@@ -93,19 +93,19 @@ export const ConsistencyBadge: React.FC<{ status: MultimodalConsistencyStatus }>
   const map: Record<MultimodalConsistencyStatus, { label: string; classes: string }> = {
     SUPPORTED: {
       label: "Supported Across Modalities",
-      classes: "border-[#78A88A]/40 bg-[#78A88A]/15 text-[#A6D6B5]"
+      classes: "border-emerald-400/45 bg-emerald-500/15 text-emerald-300"
     },
     PARTIALLY_SUPPORTED: {
       label: "Partially Supported",
-      classes: "border-[#D9A65A]/35 bg-[#D9A65A]/10 text-[#D9A65A]"
+      classes: "border-amber-400/40 bg-amber-500/12 text-amber-300"
     },
     CONTRADICTORY: {
       label: "Modality Conflict",
-      classes: "border-[#D9786C]/45 bg-[#D9786C]/15 text-[#D9786C]"
+      classes: "border-rose-400/45 bg-rose-500/15 text-rose-300"
     },
     SINGLE_MODALITY: {
       label: "Single Modality",
-      classes: "border-[#31433B] bg-[#253630] text-[#A0B1A7]"
+      classes: "border-[#1E344B] bg-[#16293E] text-[#94A3B8]"
     }
   };
   const { label, classes } = map[status];
@@ -122,10 +122,10 @@ export const QualityBadge: React.FC<{ rating: EvidenceQualityRating; score: numb
 }) => {
   const color =
     rating === "HIGH"
-      ? "text-[#A6D6B5] border-[#78A88A]/40 bg-[#78A88A]/12"
+      ? "text-emerald-300 border-emerald-400/40 bg-emerald-500/12"
       : rating === "MODERATE"
-        ? "text-[#D9A65A] border-[#D9A65A]/35 bg-[#D9A65A]/10"
-        : "text-[#D9786C] border-[#D9786C]/40 bg-[#D9786C]/12";
+        ? "text-amber-300 border-amber-400/40 bg-amber-500/12"
+        : "text-rose-300 border-rose-400/45 bg-rose-500/12";
 
   return (
     <span className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] ${color}`}>
@@ -138,15 +138,15 @@ export const HotspotBadge: React.FC<{ level: HotspotRiskLevel }> = ({ level }) =
   const map: Record<HotspotRiskLevel, { label: string; classes: string }> = {
     HIGH_REVIEW_PRIORITY: {
       label: "High Review Priority",
-      classes: "border-[#D9786C]/45 bg-[#D9786C]/15 text-[#D9786C]"
+      classes: "border-rose-400/45 bg-rose-500/15 text-rose-300"
     },
     ELEVATED: {
       label: "Elevated Corridor",
-      classes: "border-[#D9A65A]/45 bg-[#D9A65A]/12 text-[#D9A65A]"
+      classes: "border-amber-400/45 bg-amber-500/12 text-amber-300"
     },
     BASELINE: {
       label: "Baseline",
-      classes: "border-[#31433B] bg-[#253630] text-[#A0B1A7]"
+      classes: "border-[#1E344B] bg-[#16293E] text-[#94A3B8]"
     }
   };
   const { label, classes } = map[level];

@@ -264,7 +264,7 @@ test("Supports echoearth-v2.0 Intelligence fields and enforces Active Learning g
       reviewerNote: "Verified by local ranger",
       evidenceQualityScore: 84,
       eligibleForActiveLearning: true,
-      modelIdentifier: "gemini-3.8-flash",
+      modelIdentifier: "gemini-2.5-flash",
       schemaVersion: "echoearth-v2.0",
       createdAt: now,
     })
@@ -272,4 +272,61 @@ test("Supports echoearth-v2.0 Intelligence fields and enforces Active Learning g
   await assertFails(verifiedCorrRef.update({ eligibleForActiveLearning: false }));
   await assertFails(verifiedCorrRef.delete());
 });
+
+test("Stage 4 Web & Storage persistence: saves Storage URLs, DISMISSED updates, ordered retrieval, and immutable auditHistory", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const obsCol = aliceDb.collection("users").doc(ALICE_UID).collection("observations");
+  const now = new Date(Date.now() - 1500);
+
+  await assertSucceeds(
+    obsCol.doc("OBS-API-WEB01").set(
+      validObservationPayload(ALICE_UID, {
+        photoStorageUrl: "https://firebasestorage.googleapis.com/v0/b/demo/o/photo.jpg",
+        photoStoragePath: `users/${ALICE_UID}/observations/OBS-API-WEB01/photo_sample.jpg`,
+        audioStorageUrl: "https://firebasestorage.googleapis.com/v0/b/demo/o/audio.wav",
+        audioStoragePath: `users/${ALICE_UID}/observations/OBS-API-WEB01/audio_sample.wav`,
+        observedAtLabel: "Saved in Firestore & Storage",
+        createdEpochMs: Date.now() - 1500,
+        nearestReserveName: "Sinharaja Forest Reserve",
+        nearestReserveDistanceKm: 0.4,
+        acousticEnergyBars: [22, 48, 70, 52, 31],
+        pipelineStagesExecuted: ["Stage 1", "Stage 2 Gemini", "Stage 3A", "Stage 4"],
+      })
+    )
+  );
+
+  // Ordered retrieval by createdAt descending
+  const listSnap = await assertSucceeds(obsCol.orderBy("createdAt", "desc").get());
+  if (listSnap.docs.length !== 1 || listSnap.docs[0].id !== "OBS-API-WEB01") {
+    throw new Error("Expected saved observation to be retrieved in descending createdAt query");
+  }
+
+  // Dismiss observation with reason and corrected category
+  await assertSucceeds(
+    obsCol.doc("OBS-API-WEB01").update({
+      reviewStatus: "DISMISSED",
+      category: "other_environmental_observation",
+      dismissReason: "Verified as authorized culvert grading",
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+
+  // Immutable auditHistory entry
+  const audRef = aliceDb.collection("users").doc(ALICE_UID).collection("auditHistory").doc("AUD-001");
+  await assertSucceeds(
+    audRef.set({
+      userId: ALICE_UID,
+      observationId: "OBS-API-WEB01",
+      action: "DISMISSED",
+      fromStatus: "PENDING_HUMAN_REVIEW",
+      toStatus: "DISMISSED",
+      note: "Verified as authorized culvert grading",
+      timestampIso: "2026-12-05T10:00:00Z",
+      createdAt: now,
+    })
+  );
+  await assertFails(audRef.update({ action: "HUMAN_VERIFIED" }));
+  await assertFails(audRef.delete());
+});
+
 

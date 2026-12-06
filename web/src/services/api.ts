@@ -1,4 +1,5 @@
 import {
+  AuditHistoryEntry,
   ChangeDetectionReport,
   EvidenceLogRecord,
   ObservationCategory,
@@ -11,17 +12,29 @@ import {
 import { computeClientChangeMetrics, retrieveConservationContext } from "../data/intelligence";
 
 const DEFAULT_API_BASE =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ||
-  "http://localhost:8000";
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "";
 
 let customApiBase = DEFAULT_API_BASE;
 
 export function getApiBaseUrl(): string {
-  return customApiBase;
+  return customApiBase || (typeof window !== "undefined" ? window.location.origin : "http://localhost:8000");
 }
 
 export function setApiBaseUrl(url: string): void {
-  customApiBase = url.trim().replace(/\/$/, "") || DEFAULT_API_BASE;
+  const cleaned = url.trim().replace(/\/$/, "");
+  if (typeof window !== "undefined" && cleaned === window.location.origin) {
+    customApiBase = "";
+  } else {
+    customApiBase = cleaned;
+  }
+}
+
+export interface SqlCounts {
+  observations: number;
+  evidence_logs: number;
+  audit_history: number;
+  review_corrections: number;
+  change_detections: number;
 }
 
 export interface ApiHealthStatus {
@@ -29,6 +42,11 @@ export interface ApiHealthStatus {
   schemaVersion?: string;
   geminiConfigured?: boolean;
   databaseId?: string;
+  sqlConnected?: boolean;
+  sqlEngine?: string;
+  sqliteVersion?: string;
+  dbPath?: string;
+  sqlCounts?: SqlCounts;
 }
 
 export async function checkBackendHealth(): Promise<ApiHealthStatus> {
@@ -43,16 +61,48 @@ export async function checkBackendHealth(): Promise<ApiHealthStatus> {
       online: true,
       schemaVersion: data.schema_version,
       geminiConfigured: Boolean(data.gemini_key_configured),
-      databaseId: data.firestore_database_id
+      databaseId: data.firestore_database_id,
+      sqlConnected: Boolean(data.sql_connected),
+      sqlEngine: data.sql_engine,
+      sqliteVersion: data.sqlite_version,
+      dbPath: data.db_path,
+      sqlCounts: data.counts
     };
   } catch {
     return { online: false };
   }
 }
 
+export async function fetchSqlHydrationData(): Promise<{
+  observations: ObservationRecord[];
+  evidenceLogs: EvidenceLogRecord[];
+  auditHistory: AuditHistoryEntry[];
+  corrections: ReviewCorrectionRecord[];
+} | null> {
+  try {
+    const [obsRes, evdRes, audRes, corrRes] = await Promise.all([
+      fetch(`${customApiBase}/api/observations`),
+      fetch(`${customApiBase}/api/evidence-logs`),
+      fetch(`${customApiBase}/api/audit-history`),
+      fetch(`${customApiBase}/api/review-corrections`)
+    ]);
+    if (!obsRes.ok || !evdRes.ok || !audRes.ok || !corrRes.ok) return null;
+    const [observations, evidenceLogs, auditHistory, corrections] = await Promise.all([
+      obsRes.json(),
+      evdRes.json(),
+      audRes.json(),
+      corrRes.json()
+    ]);
+    return { observations, evidenceLogs, auditHistory, corrections };
+  } catch {
+    return null;
+  }
+}
+
 export interface AnalyzePayload {
   description: string;
   languageCode: ObservationRecord["languageCode"];
+  selectedCategory?: ObservationCategory;
   latitude: number;
   longitude: number;
   siteName: string;
@@ -60,15 +110,49 @@ export interface AnalyzePayload {
   photo?: File | null;
   audio?: Blob | null;
   audioDurationSec?: number;
+  onUploadProgress?: (percent: number) => void;
+}
+
+export async function saveManualFallbackToSql(payload: AnalyzePayload): Promise<ObservationRecord | null> {
+  try {
+    const res = await fetch(`${customApiBase}/api/observations/manual`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        description: payload.description,
+        language_code: payload.languageCode,
+        selected_category: payload.selectedCategory || "other_environmental_observation",
+        latitude: payload.latitude,
+        longitude: payload.longitude,
+        site_name: payload.siteName,
+        district: payload.district,
+        has_photo: Boolean(payload.photo),
+        has_audio: Boolean(payload.audio),
+        audio_duration_sec: payload.audioDurationSec || null
+      })
+    });
+    if (!res.ok) return null;
+    const obs: ObservationRecord = await res.json();
+    if (payload.photo) obs.photoPreviewUrl = URL.createObjectURL(payload.photo);
+    if (payload.audio) obs.audioPreviewUrl = URL.createObjectURL(payload.audio);
+    return obs;
+  } catch {
+    return null;
+  }
 }
 
 export async function analyzeObservationViaApi(payload: AnalyzePayload): Promise<{
   observation: ObservationRecord;
   evidenceLog: EvidenceLogRecord;
+  storedInSql: boolean;
+  storedInFirestore: boolean;
 }> {
   const form = new FormData();
   form.append("description", payload.description);
   form.append("language_code", payload.languageCode);
+  if (payload.selectedCategory) {
+    form.append("selected_category", payload.selectedCategory);
+  }
   form.append("latitude", String(payload.latitude));
   form.append("longitude", String(payload.longitude));
   form.append("site_name", payload.siteName);
@@ -77,22 +161,60 @@ export async function analyzeObservationViaApi(payload: AnalyzePayload): Promise
     form.append("photo", payload.photo);
   }
   if (payload.audio) {
-    form.append("audio", payload.audio, "field_recording.webm");
+    const mime = (payload.audio.type || "").toLowerCase();
+    const ext = mime.includes("mp4") || mime.includes("m4a")
+      ? "m4a"
+      : mime.includes("ogg")
+        ? "ogg"
+        : mime.includes("wav")
+          ? "wav"
+          : mime.includes("mpeg") || mime.includes("mp3")
+            ? "mp3"
+            : mime.includes("flac")
+              ? "flac"
+              : "webm";
+    form.append("audio", payload.audio, `field_recording.${ext}`);
   }
 
-  const res = await fetch(`${customApiBase}/api/analyze`, {
-    method: "POST",
-    body: form
+  // Use XMLHttpRequest so upload progress % is real and 55s timeout is enforced cleanly
+  const data = await new Promise<any>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${customApiBase}/api/analyze`);
+    xhr.timeout = 55_000;
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && payload.onUploadProgress) {
+        payload.onUploadProgress(Math.min(95, Math.round((ev.loaded / ev.total) * 100)));
+      }
+    };
+    xhr.upload.onload = () => {
+      if (payload.onUploadProgress) payload.onUploadProgress(100);
+    };
+
+    xhr.onload = () => {
+      let parsed: any = {};
+      try {
+        parsed = JSON.parse(xhr.responseText || "{}");
+      } catch {
+        parsed = {};
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(parsed);
+        return;
+      }
+      const msg =
+        parsed?.detail?.error ||
+        (typeof parsed?.detail === "string" ? parsed.detail : null) ||
+        `Backend returned HTTP ${xhr.status}`;
+      const err = new Error(msg) as Error & { evidenceLogRaw?: any };
+      err.evidenceLogRaw = parsed?.detail?.evidence_log;
+      reject(err);
+    };
+    xhr.onerror = () => reject(new Error("Network connection to FastAPI backend failed."));
+    xhr.ontimeout = () => reject(new Error("Gemini analysis timed out after 55 seconds."));
+    xhr.send(form);
   });
 
-  if (!res.ok) {
-    const errBody = await res.json().catch(() => ({}));
-    throw new Error(
-      errBody?.detail?.error || errBody?.detail || `Backend returned HTTP ${res.status}`
-    );
-  }
-
-  const data = await res.json();
   const analysis = data.analysis;
   const log = data.evidence_log;
   const ctx = retrieveConservationContext(payload.latitude, payload.longitude);
@@ -115,7 +237,7 @@ export async function analyzeObservationViaApi(payload: AnalyzePayload): Promise
     longitude: payload.longitude,
     siteName: payload.siteName,
     district: payload.district,
-    observedAtLabel: "Just now (Live Gemini)",
+    observedAtLabel: "Just now (Live Gemini · SQL Dev)",
     createdEpochMs: Date.now(),
     reviewStatus: "PENDING_HUMAN_REVIEW",
     dataOrigin: "LIVE_GEMINI",
@@ -159,12 +281,22 @@ export async function analyzeObservationViaApi(payload: AnalyzePayload): Promise
     limitations: log.limitations,
     hasPhotoPayload: log.has_photo_payload,
     hasAudioPayload: log.has_audio_payload,
-    validationResult: "PASSED_STAGE4_FUSION_GATE",
+    validationResult:
+      log.processing_status === "SUCCESS"
+        ? "PASSED_STAGE4_FUSION_GATE"
+        : log.processing_status === "INCOMPLETE"
+          ? "PARTIAL_FALLBACK_VALIDATED"
+          : "FAILED_API_OR_VALIDATION",
     errorMessage: log.error_message || undefined,
     dataOrigin: "LIVE_GEMINI"
   };
 
-  return { observation, evidenceLog };
+  return {
+    observation,
+    evidenceLog,
+    storedInSql: Boolean(data.stored_in_sql),
+    storedInFirestore: Boolean(data.stored_in_firestore)
+  };
 }
 
 export async function comparePhotosViaApi(params: {
@@ -230,25 +362,80 @@ export async function synthesizeBriefViaApi(
   return res.json();
 }
 
+export async function submitReviewDecisionToSql(params: {
+  observationId: string;
+  newStatus: ReviewStatus;
+  correctedCategory: ObservationCategory;
+  reviewerNote?: string;
+  dismissReason?: string;
+  reviewerId?: string;
+  reviewerName?: string;
+  isAuthorizedReviewer?: boolean;
+  observationSnapshot: ObservationRecord;
+}): Promise<AuditHistoryEntry | null> {
+  try {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (params.isAuthorizedReviewer === false) {
+      headers["X-EchoEarth-Role"] = "VISITOR";
+    } else if (params.reviewerName || params.reviewerId) {
+      headers["X-EchoEarth-Role"] = "AUTHORIZED_REVIEWER";
+      headers["X-EchoEarth-Reviewer"] = params.reviewerName || params.reviewerId || "";
+    }
+    const res = await fetch(
+      `${customApiBase}/api/observations/${encodeURIComponent(params.observationId)}/review`,
+      {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({
+          new_status: params.newStatus,
+          corrected_category: params.correctedCategory,
+          reviewer_note: params.reviewerNote || null,
+          dismiss_reason: params.dismissReason || null,
+          reviewer_id: params.reviewerId || null,
+          reviewer_name: params.reviewerName || null,
+          observation_snapshot: params.observationSnapshot
+        })
+      }
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.audit_entry || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function submitReviewCorrectionViaApi(params: {
   observationId: string;
   originalCategory: ObservationCategory;
   correctedCategory: ObservationCategory;
   reviewStatus: ReviewStatus;
   reviewerNote?: string;
+  reviewerId?: string;
+  reviewerName?: string;
+  isAuthorizedReviewer?: boolean;
   evidenceQualityScore: number;
 }): Promise<ReviewCorrectionRecord | null> {
   try {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (params.isAuthorizedReviewer === false) {
+      headers["X-EchoEarth-Role"] = "VISITOR";
+    } else if (params.reviewerName || params.reviewerId) {
+      headers["X-EchoEarth-Role"] = "AUTHORIZED_REVIEWER";
+      headers["X-EchoEarth-Reviewer"] = params.reviewerName || params.reviewerId || "";
+    }
     const res = await fetch(
       `${customApiBase}/api/observations/${encodeURIComponent(params.observationId)}/correction`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           original_category: params.originalCategory,
           corrected_category: params.correctedCategory,
           review_status: params.reviewStatus,
           reviewer_note: params.reviewerNote || null,
+          reviewer_id: params.reviewerId || null,
+          reviewer_name: params.reviewerName || null,
           evidence_quality_score: params.evidenceQualityScore
         })
       }

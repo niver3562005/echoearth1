@@ -1,0 +1,41 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Default deny across all unmatched storage paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isOwner(userId) {
+      return request.auth != null &&
+        request.auth.uid != null &&
+        request.auth.uid != '' &&
+        request.auth.uid == userId;
+    }
+
+    function isValidEvidenceId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Per-user field evidence uploads (photos <= 10 MB, audio <= 18 MB)
+    match /users/{userId}/observations/{observationId}/{fileName} {
+      allow read: if isOwner(userId) && isValidEvidenceId(observationId);
+
+      allow create, update: if isOwner(userId) &&
+        isValidEvidenceId(observationId) &&
+        request.resource != null &&
+        (
+          (
+            request.resource.contentType.matches('image/(jpeg|jpg|png|webp)') &&
+            request.resource.size <= 10 * 1024 * 1024
+          ) ||
+          (
+            request.resource.contentType.matches('audio/.*') &&
+            request.resource.size <= 18 * 1024 * 1024
+          )
+        );
+
+      allow delete: if isOwner(userId) && isValidEvidenceId(observationId);
+    }
+  }
+}
