@@ -281,6 +281,7 @@ test("QA Audit: Web pages cover all routes and mobile viewport containers avoid 
     '"intelligence"',
     '"conservation"',
     '"insights"',
+    '"reports"',
     '"evidence"',
     '"review"',
     '"settings"'

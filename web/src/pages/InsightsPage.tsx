@@ -7,6 +7,7 @@ import {
   Calendar,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
   Cpu,
   Database,
   Filter,
@@ -25,6 +26,7 @@ import {
   PageStateSwitcher,
   ViewStateMode
 } from "../components/PageStatePanel";
+import { buildEnvironmentalTimeline } from "../data/hotspotAndTimeline";
 import {
   ActivityEventType,
   ActivityNotification,
@@ -62,6 +64,8 @@ export const InsightsPage: React.FC<InsightsPageProps> = ({
   const [dateWindow, setDateWindow] = useState<InsightDateWindow>("ALL");
   const [categoryFilter, setCategoryFilter] = useState<ObservationCategory | "ALL">("ALL");
   const [activityFilter, setActivityFilter] = useState<ActivityEventType | "ALL">("ALL");
+  const [timelineArea, setTimelineArea] = useState<string>("ALL");
+  const [timelineGranularity, setTimelineGranularity] = useState<"weekly" | "monthly">("weekly");
 
   const filteredObservations = useMemo(
     () =>
@@ -71,6 +75,36 @@ export const InsightsPage: React.FC<InsightsPageProps> = ({
         origin: originScope
       }),
     [observations, dateWindow, categoryFilter, originScope]
+  );
+
+  const areaOptions = useMemo(() => {
+    const names = new Set<string>();
+    observations.forEach((o) => {
+      if (o.district) names.add(o.district);
+      if (o.intelligence.nearestReserveName) names.add(o.intelligence.nearestReserveName);
+    });
+    return Array.from(names).sort((a, b) => a.localeCompare(b));
+  }, [observations]);
+
+  const timelineBaseObservations = useMemo(
+    () =>
+      filterInsightObservations(observations, {
+        dateWindowDays: "ALL",
+        category: categoryFilter,
+        origin: originScope
+      }),
+    [observations, categoryFilter, originScope]
+  );
+
+  const timelineBuckets = useMemo(
+    () =>
+      buildEnvironmentalTimeline({
+        observations: timelineBaseObservations,
+        areaFilter: timelineArea,
+        granularity: timelineGranularity,
+        includeControlledSamples: originScope !== "REAL"
+      }),
+    [timelineBaseObservations, timelineArea, timelineGranularity, originScope]
   );
 
   const dynamicPatterns = useMemo(
@@ -604,6 +638,124 @@ export const InsightsPage: React.FC<InsightsPageProps> = ({
                   </div>
                 </section>
               </div>
+
+              {/* Environmental Timeline (Weekly / Monthly Area Evolution) */}
+              <section className="space-y-4 rounded-xl border border-[#1E344B] bg-[#101E2E] p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E344B] pb-3.5">
+                  <div>
+                    <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-emerald-400">
+                      <Clock className="h-3.5 w-3.5" />
+                      Environmental Timeline · Area Evolution
+                    </span>
+                    <h2 className="font-display text-lg font-semibold text-white">
+                      Observations Over Weeks &amp; Months
+                    </h2>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <select
+                      aria-label="Filter timeline by area"
+                      value={timelineArea}
+                      onChange={(e) => setTimelineArea(e.target.value)}
+                      className="rounded-lg border border-[#1E344B] bg-[#0B1522] px-3 py-1.5 font-mono text-xs text-white outline-none focus:border-cyan-400"
+                    >
+                      <option value="ALL">All Sri Lanka Areas</option>
+                      {areaOptions.map((area) => (
+                        <option key={area} value={area}>
+                          {area}
+                        </option>
+                      ))}
+                    </select>
+
+                    <div className="inline-flex rounded-lg border border-[#1E344B] bg-[#0B1522] p-0.5 font-mono text-[11px]">
+                      {(["weekly", "monthly"] as const).map((gran) => (
+                        <button
+                          key={gran}
+                          type="button"
+                          onClick={() => setTimelineGranularity(gran)}
+                          className={`rounded-md px-3 py-1 capitalize transition ${
+                            timelineGranularity === gran
+                              ? "bg-gradient-to-r from-emerald-400 to-cyan-400 font-bold text-[#041017]"
+                              : "text-[#94A3B8] hover:text-white"
+                          }`}
+                        >
+                          {gran}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {timelineBuckets.length === 0 ? (
+                  <p className="rounded-lg border border-[#1E344B] bg-[#0B1522] p-4 text-xs text-[#94A3B8]">
+                    No timeline buckets match the selected area and provenance filter.
+                  </p>
+                ) : (
+                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                    {timelineBuckets.map((b) => {
+                      const topLabel = b.topCategory
+                        ? CATEGORY_META[b.topCategory]?.shortLabel
+                        : "None";
+                      return (
+                        <div
+                          key={b.periodKey}
+                          className="space-y-2.5 rounded-xl border border-[#1E344B] bg-[#0B1522] p-4 text-xs"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-[11px] font-bold text-cyan-300">
+                              {b.periodLabel}
+                            </span>
+                            <span className="rounded border border-[#1E344B] bg-[#060D16] px-2 py-0.5 font-mono text-[10px] text-[#94A3B8]">
+                              {b.periodKey}
+                            </span>
+                          </div>
+
+                          <div className="flex items-baseline justify-between">
+                            <span className="font-display text-2xl font-bold text-white">
+                              {b.totalCount}
+                            </span>
+                            <span className="font-mono text-[10px] text-[#94A3B8]">
+                              <span className="text-emerald-300">{b.realCount} real</span> ·{" "}
+                              <span className="text-amber-300">{b.sampleCount} sample</span>
+                            </span>
+                          </div>
+
+                          <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#060D16]">
+                            {b.realCount > 0 && (
+                              <div
+                                className="bg-emerald-400"
+                                style={{
+                                  width: `${Math.round((b.realCount / b.totalCount) * 100)}%`
+                                }}
+                              />
+                            )}
+                            {b.sampleCount > 0 && (
+                              <div
+                                className="bg-amber-400/80"
+                                style={{
+                                  width: `${Math.round((b.sampleCount / b.totalCount) * 100)}%`
+                                }}
+                              />
+                            )}
+                          </div>
+
+                          <div className="space-y-1 border-t border-[#1E344B] pt-2 text-[11px]">
+                            <p className="text-[#94A3B8]">
+                              Dominant Signal: <span className="text-white">{topLabel}</span>
+                            </p>
+                            <div className="flex justify-between font-mono text-[10px]">
+                              <span className="text-emerald-300">
+                                {b.verifiedCount}V / {b.pendingCount}P
+                              </span>
+                              <span className="text-cyan-300">Avg Quality {b.avgQualityScore}%</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
             </>
           )}
 

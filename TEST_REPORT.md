@@ -10,8 +10,8 @@
 
 | Suite | Command Executed | Passed | Failed | Skipped | Notes |
 | --- | --- | --- | --- | --- | --- |
-| **Web TypeScript + Vite Production Build** | `npm --prefix web run build` (`tsc && vite build`) | **1** | 0 | 0 | Built `web/dist/` cleanly with 0 TypeScript errors |
-| **Firestore Rules + Stage 4–10 Web QA Suite** | `firebase emulators:exec --only firestore --project demo-no-project "..."` | **18** | 0 | 0 | Runs `firestore.test.js` + `stage4` + `stage5_6` + `stage7_8` + `stage9_10_qa` against live local Firestore Emulator |
+| **Web TypeScript + Vite Production Build & Preview** | `npm --prefix web run build` (`tsc && vite build`) + `vite preview` | **1** | 0 | 0 | Built `web/dist/` cleanly with 0 TypeScript errors; preview served HTTP 200 |
+| **Firestore Rules + Stage 4–10 & Standout Web QA Suite** | `firebase emulators:exec --only firestore --project demo-no-project "..."` | **23** | 0 | 0 | Runs `firestore.test.js` + `stage4` + `stage5_6` + `stage7_8` + `stage9_10_qa` + `standout_features` (Hotspot Intelligence, Weekly/Monthly Timeline, Multilingual SI/TA Unicode, 2-Report Comparison, `.md/.json/.csv` Export) |
 | **Backend Python Unit & Mocked Integration Suite** | `python3 -m py_compile backend/app/*.py && PYTHONPATH=backend python3 -m unittest discover -s backend/tests -t backend/tests -v` | **21** | 0 | **1** | Covers AI JSON sanitization, Stage 1–4 fusion, SQLite/MSSQL SQL, multimodal mock validation; `test_live_gemini_integration` skipped cleanly (no `GEMINI_API_KEY` / `google-genai` on host) |
 | **Android Build Verification** | `compile_applet` (`assembleDebug`) | **1** | 0 | 0 | Compiles Kotlin/Compose sources & Android resources |
 | **Headless Browser / E2E UI DOM Suite** | Container check (`which chromium google-chrome playwright`) | 0 | 0 | **1** | No Chromium/Playwright binary installed in execution container; responsive layout & route audits verified statically + via CSS container guards |

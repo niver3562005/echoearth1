@@ -71,9 +71,12 @@ export function extractEvidenceKeywords(obs: ObservationRecord): Set<string> {
     .join(" ")
     .toLowerCase();
 
-  const tokens = combinedText.match(/[a-z]{4,}/g) || [];
+  const tokens = combinedText.match(/[\p{L}\p{M}]{3,}/gu) || [];
   const keywords = new Set<string>();
   for (const token of tokens) {
+    // Require >=4 chars for Latin words to skip short noise, >=3 for Sinhala/Tamil words
+    const isAsciiLatin = /^[a-z]+$/.test(token);
+    if (isAsciiLatin && token.length < 4) continue;
     if (!STOPWORDS.has(token)) {
       keywords.add(token);
     }

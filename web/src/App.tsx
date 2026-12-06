@@ -32,6 +32,7 @@ import {
 } from "./data/preferences";
 import { AcousticIntelligencePage } from "./pages/AcousticIntelligencePage";
 import { ChangeDetectionPage } from "./pages/ChangeDetectionPage";
+import { ComparisonAndReportsPage } from "./pages/ComparisonAndReportsPage";
 import { ConservationKnowledgePage } from "./pages/ConservationKnowledgePage";
 import { EvidenceCentrePage } from "./pages/EvidenceCentrePage";
 import { InsightsPage } from "./pages/InsightsPage";
@@ -42,6 +43,7 @@ import { OverviewPage } from "./pages/OverviewPage";
 import { ReviewQueuePage } from "./pages/ReviewQueuePage";
 import { SettingsProfilePage } from "./pages/SettingsProfilePage";
 import { SubmitAnalyzeResult, SubmitObservationPage } from "./pages/SubmitObservationPage";
+import { ReportExportFormat } from "./data/hotspotAndTimeline";
 import {
   ApiHealthStatus,
   analyzeObservationViaApi,
@@ -88,6 +90,7 @@ const VALID_ROUTES: NavRoute[] = [
   "intelligence",
   "conservation",
   "insights",
+  "reports",
   "evidence",
   "review",
   "settings"
@@ -909,6 +912,22 @@ export default function App() {
               defaultIncludeSamples={preferences.includeSamplesInAnalytics}
               onInspectObservation={(obs) => setDetailObservation(obs)}
               onNavigate={navigate}
+            />
+          )}
+
+          {route === "reports" && (
+            <ComparisonAndReportsPage
+              observations={searchedObservations}
+              defaultIncludeSamples={preferences.includeSamplesInAnalytics}
+              onInspectObservation={(obs) => setDetailObservation(obs)}
+              onReportDownloaded={(filename: string, format: ReportExportFormat, includedCount: number) => {
+                pushSystemEvent(
+                  "Environmental Report Exported",
+                  `Generated ${filename} (${format.toUpperCase()}) summarizing ${includedCount} observation(s).`,
+                  "ok"
+                );
+                showToast(`Downloaded ${filename} (${includedCount} observation(s))`, "ok");
+              }}
             />
           )}
 

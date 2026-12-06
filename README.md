@@ -9,7 +9,7 @@
 ## Table of Contents
 
 - [Architecture Overview](#architecture-overview)
-- [12 Web Console Pages](#12-web-console-pages)
+- [13 Web Console Pages & Standout Features](#13-web-console-pages--standout-features)
 - [AI Categories & Responsible AI Guardrails](#ai-categories--responsible-ai-guardrails)
 - [Installation & Running Locally](#installation--running-locally)
 - [Environment Variable Templates (Zero Secrets)](#environment-variable-templates-zero-secrets)
@@ -57,20 +57,21 @@ EchoEarth spans three coordinated layers sharing the `echoearth-v2.0` contract:
 
 ---
 
-## 12 Web Console Pages
+## 13 Web Console Pages & Standout Features
 
 1. **Overview Dashboard** (`#/overview`) — KPI cards, 7-day telemetry chart, category donut, interactive Sri Lanka map preview, recent submissions, and quick submit launchpad.
 2. **Environmental Map** (`#/map`) — Interactive Leaflet + OpenStreetMap map with category icons, zoom-adaptive clustering, reserve buffer rings, date/status/category/origin filters, search by ID or location, and popup links to observation details & review queue.
-3. **Submit Observation** (`#/submit`) — 3-step workflow with drag-and-drop photo quality pre-check, live Web Audio recorder + uploader, English/Sinhala/Tamil selector, GPS capture + click-to-pin map, upload progress bar, server-side Gemini analysis, and Manual Fallback option.
+3. **Submit Observation** (`#/submit`) — 3-step workflow with drag-and-drop photo quality pre-check, live Web Audio recorder + uploader, language-aware English/Sinhala/Tamil analysis, GPS capture + click-to-pin map, upload progress bar, server-side Gemini analysis, and Manual Fallback option.
 4. **Change Detection** (`#/change`) — Compares baseline and follow-up site photographs using Excess-Green (`ExG`) canopy index, luma shift, structural grid diff, and live Gemini comparison (when FastAPI backend is online), explicitly isolating lighting/weather/camera confounders.
 5. **Acoustic Intelligence** (`#/acoustics`) — Interactive multi-band spectrogram intensity matrix and extracted sound-event timestamp segments.
-6. **Environmental Memory** (`#/memory`) — Spatial-temporal pattern engine dynamically clustering nearby observations by GPS distance, category comparability, time window, and keyword overlap, plus corridor risk indicators and on-demand EN/SI/TA community brief synthesis.
+6. **Environmental Memory** (`#/memory`) — Spatial-temporal pattern engine dynamically clustering nearby observations (with **Unicode EN/SI/TA** keyword overlap), **Environmental Hotspot Intelligence** identifying any unusually frequent area across Sri Lanka with observation counts and time periods (non-accusatory triage), corridor indicators, and EN/SI/TA community brief synthesis.
 7. **Intelligence Centre** (`#/intelligence`) — Interactive 6-node architecture explorer inspecting Multimodal Fusion conflicts and module diagnostics.
 8. **Conservation Knowledge** (`#/conservation`) — Curated 8-reserve Sri Lanka Conservation Registry with real-time Haversine reserve proximity lookup.
-9. **Insights & Activity** (`#/insights`) — Real-time data visualizations (Reports by Category, Observations Over Time, District/Reserve Geographic Spread, Review-Status Distribution, Recurring Pattern Summaries, Site Comparisons) paired with a live **Activity & Notifications Feed**, date/category/real-vs-sample filters, and explicit sample-data disclaimers.
-10. **AI Evidence Centre** (`#/evidence`) — Audit ledger separating `LIVE_GEMINI` calls from `CONTROLLED_SAMPLE` fixtures, showing model identifier, request/response timestamps, latency, redacted raw JSON, validation status, and `Verified Real Gemini` gating.
-11. **Human Review Centre** (`#/review`) — Role-gated governance workbench (`Pending`, `Verified`, `Rejected`, `All`) with evidence preview, AI preview, Verify / Reject (reason required) / Request Info (note required) / Comment actions, and immutable audit history.
-12. **Profile & Settings** (`#/settings`) — Google account / local reviewer profile, EN/SI/TA language preferences (with honest translation coverage disclosure), activity notification toggles, browser GPS permission tester + default pin config, privacy controls, and FastAPI backend connection tester.
+9. **Insights & Activity** (`#/insights`) — Real-time data visualizations plus an interactive **Environmental Timeline (Weekly & Monthly Area Evolution)**, paired with a live **Activity & Notifications Feed**, date/category/real-vs-sample filters, and explicit sample-data disclaimers.
+10. **Compare & Reports** (`#/reports`) — Side-by-side **Evidence Comparison** between any two observation reports (descriptions, dates, GPS separation, shared/unique Unicode terms, categories, review status) and an **Environmental Report Generator** exporting `.md`, `.json`, and `.csv` summaries.
+11. **AI Evidence Centre** (`#/evidence`) — Audit ledger separating `LIVE_GEMINI` calls from `CONTROLLED_SAMPLE` fixtures, showing model identifier, request/response timestamps, latency, redacted raw JSON, validation status, and `Verified Real Gemini` gating.
+12. **Human Review Centre** (`#/review`) — Role-gated governance workbench (`Pending`, `Verified`, `Rejected`, `All`) with evidence preview, AI preview, Verify / Reject (reason required) / Request Info (note required) / Comment actions, and immutable audit history.
+13. **Profile & Settings** (`#/settings`) — Google account / local reviewer profile, EN/SI/TA language preferences (with honest translation coverage disclosure), activity notification toggles, browser GPS permission tester + default pin config, privacy controls, and FastAPI backend connection tester.
 
 ---
 
@@ -223,8 +224,8 @@ Because this build container runs headless without a Chromium/Playwright browser
 Full per-test results across all 14 verification domains are documented in [`TEST_REPORT.md`](./TEST_REPORT.md).
 
 **Latest Verified Runs:**
-- `npm --prefix web run build` (`tsc && vite build`): **Passed**
-- Firestore Emulator + Web Stage 4–10 QA (`18` tests): **18/18 Passed**
+- `npm --prefix web run build` (`tsc && vite build`) + `vite preview`: **Passed (HTTP 200)**
+- Firestore Emulator + Web Stage 4–10 & Standout QA (`23` tests): **23/23 Passed**
 - Backend Python Suite (`22` tests): **21 Passed, 1 Skipped** (`test_live_gemini_integration` skipped cleanly when `GEMINI_API_KEY` is unset)
 - Android Gradle (`compile_applet`): **Build Succeeded**
 

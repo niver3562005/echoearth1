@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   Cpu,
   FileSearch,
+  FileSpreadsheet,
   GitBranch,
   GitCompare,
   LayoutDashboard,
@@ -32,6 +33,7 @@ export type NavRoute =
   | "intelligence"
   | "conservation"
   | "insights"
+  | "reports"
   | "evidence"
   | "review"
   | "settings";
@@ -110,6 +112,7 @@ const NAV_SECTIONS: {
     heading: "Governance & Audit",
     items: [
       { key: "insights", label: "Insights & Activity", icon: BarChart3, accent: "text-emerald-300" },
+      { key: "reports", label: "Compare & Reports", icon: FileSpreadsheet, accent: "text-cyan-400" },
       { key: "evidence", label: "AI Evidence Centre", icon: FileSearch, accent: "text-cyan-300" },
       { key: "review", label: "Human Review Centre", icon: ClipboardCheck, accent: "text-amber-400" },
       { key: "settings", label: "Profile & Settings", icon: Settings, accent: "text-sky-300" }

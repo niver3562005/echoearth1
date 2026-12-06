@@ -71,27 +71,41 @@ All three runtime surfaces share an identical taxonomy, conservation corridor re
 
 ## 4. Premium Web UI/UX Implementation (`web/`)
 
-Redesigned around a calm, high-contrast scientific aesthetic inspired by Earth-observation telemetry platforms:
-- **Colour Tokens:** `#101B19` background, `#172522` sidebar/secondary, `#1D2C28` cards, `#253630` elevated surfaces, `#78A88A` forest accent, `#A6D6B5` mint accent, `#D9A65A` warm amber warnings, `#F0F4EF` / `#A0B1A7` text, `#31433B` crisp 1px borders.
+Redesigned around a high-contrast Earth-observation telemetry interface:
+- **Colour Tokens:** `#060D16` / `#0B1522` deep obsidian-navy backdrop, `#101E2E` cards, `#1E344B` crisp borders, `#34D399` emerald & `#22D3EE` cyan intelligence accents, warm amber alerts (`#FBBF24`), and `#F1F5F9` / `#94A3B8` typography.
 - **Typography:** `Manrope` display headings, `Inter` body text, and `JetBrains Mono` for coordinates, timestamps, IDs, and raw JSON inspection.
-- **Modular Architecture:** Fixed `250px` desktop sidebar (`AppSidebar` + custom Globe/Leaf SVG emblem), responsive mobile slide-over drawer + bottom quick-nav bar, sticky `TopNavigation` (global multilingual search & pending review bell), and 7 full views (`Overview`, `Environmental Map`, `Submit Observation`, `Environmental Memory`, `Intelligence Centre`, `Evidence Centre`, `Review Queue`).
+- **Modular Architecture:** Fixed `250px` desktop sidebar (`AppSidebar`), responsive mobile slide-over drawer + bottom quick-nav bar, sticky `TopNavigation` (global multilingual EN/SI/TA search & pending review bell), and **13 full routes**: `Overview`, `Environmental Map`, `Submit Observation`, `Change Detection`, `Acoustic Intelligence`, `Environmental Memory`, `Intelligence Centre`, `Conservation Knowledge`, `Insights & Activity`, `Compare & Reports`, `AI Evidence Centre`, `Human Review Centre`, and `Profile & Settings`.
 
 ---
 
-## 5. Verification & Automated Test Results
+## 5. Development Stage Progress & Standout Enhancements (`12 / 12 Stages · 100%`)
 
-All verification checks across Android, Python FastAPI Backend, and React Web PWA executed cleanly after final code changes:
+| Stage | Scope | Status |
+| --- | --- | --- |
+| **Master Instructions** | Architecture, Responsible AI invariants, zero client secrets, sample vs real isolation | **Completed** |
+| **Stage 1** | Core UI, design system, responsive shell, navigation & route states | **Completed** |
+| **Stage 2** | Multimodal observation upload (photo, audio, EN/SI/TA notes, GPS/manual location) | **Completed** |
+| **Stage 3** | Server-side Google Gemini integration (`/api/analyze`, `/api/change-detect`, `/api/synthesize-brief`) | **Completed** |
+| **Stage 4** | Firebase Auth + Cloud Firestore + Firebase Storage + deployed `firestore.rules` | **Completed** |
+| **Stage 5** | Interactive Leaflet + OpenStreetMap map with clustering & spatial/status filters | **Completed** |
+| **Stage 6** | Environmental Memory Engine (dynamic spatial/temporal/Unicode keyword clustering) | **Completed** |
+| **Stage 7** | AI Evidence Centre (provenance separation, model ID, latency, redacted JSON, Verified badge gating) | **Completed** |
+| **Stage 8** | Human Review Centre (role gating, Verify / Reject / Request Info, immutable audit log) | **Completed** |
+| **Stage 9** | Environmental Insights & Activity Notifications (6 live charts + notification feed) | **Completed** |
+| **Stage 10** | Profile, Settings, EN/SI/TA preferences, GPS tester & final QA audit | **Completed** |
+| **Stage 11** | Automated QA suite, `TEST_REPORT.md`, `README.md` & deployment artifacts | **Completed** |
 
-- **Android Compilation (`compile_applet`):** Passed
-- **Android Unit & Robolectric Tests (`gradle :app:testDebugUnitTest`):** **20 / 20 Passed** (14 `EchoEarthCoreTests` + 5 `ExampleRobolectricTest` + 1 `ExampleUnitTest`)
-- **Python Backend Syntax (`py_compile`) & Unit Tests (`unittest`):** **9 / 9 Passed** (`test_conservation_and_ai.py`)
-- **Web Production Build (`npm --prefix web run build` / `tsc && vite build`):** Passed
-- **Firestore Rules (`deploy_firebase`):** Updated rules deployed for `observations`, `evidenceLogs`, `memoryPatterns`, and `reviewCorrections`.
+### Standout Enhancements Implemented
+1. **Environmental Hotspot Intelligence (`MemoryPage.tsx` + `hotspotAndTimeline.ts`):** Dynamically clusters *any* Sri Lankan geographic area showing elevated submission frequency with exact observation counts, real vs. sample split, date window, weekly rate, and a strict non-accusatory review-priority disclaimer.
+2. **Environmental Timeline (`InsightsPage.tsx` + `hotspotAndTimeline.ts`):** Interactive area filter and **Weekly / Monthly** granularity switcher tracking category shifts, real vs. sample volumes, and verification progress over time.
+3. **Multilingual Environmental Reporting (`gemini_service.py` + `memoryEngine.ts` + `SubmitObservationPage.tsx`):** Language-aware Sinhala (`සිංහල`), Tamil (`தமிழ்`), and English (`EN`) Gemini prompts preserving local terminology plus Unicode letter tokenization (`[\p{L}\p{M}]`) across Memory clustering and comparison.
+4. **Evidence Comparison (`ComparisonAndReportsPage.tsx`):** Side-by-side comparison of any two observation reports across descriptions, shared/unique Unicode keywords, dates, GPS separation (km), categories, and review statuses.
+5. **Environmental Report Generator (`ComparisonAndReportsPage.tsx`):** Downloads clean **Markdown (`.md`)**, **JSON (`.json`)**, and **CSV (`.csv`)** summaries filtered by date range, selected records, and Controlled Sample inclusion with embedded Responsible AI disclosures.
 
 ---
 
-## 6. Limitations & Next Steps
+## 6. Remaining Limitations
 
-1. **Raw Audio Cloud Persistence:** Audio waveforms and durations are persisted as telemetry while raw audio bytes remain in-session/ephemeral unless explicitly uploaded to user-provisioned Firebase Storage buckets.
-2. **Offline Deep-Forest Sync:** Adding a background `WorkManager` / IndexedDB sync queue for zero-connectivity forest boundaries is planned next.
-3. **Authoritative Reserve Polygons:** Current buffer distances use curated centroid coordinates; future releases can load official Forest Department / Wildlife Conservation GeoJSON boundaries.
+1. **Runtime Environment Dependencies:** Full live end-to-end execution of Gemini multimodal calls requires supplying `GEMINI_API_KEY` inside `backend/.env` (or Docker Compose), and Firebase Web Auth/Storage requires populating `web/.env` with your Firebase Web App config.
+2. **Authoritative Reserve Polygons:** Current buffer distances use curated centroid coordinates; future releases can load official Forest Department / Wildlife Conservation GeoJSON boundaries.
+

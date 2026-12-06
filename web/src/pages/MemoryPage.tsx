@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Compass, FlaskConical, GitBranch, MapPin, ShieldAlert } from "lucide-react";
+import { Compass, FlaskConical, GitBranch, MapPin, Radar, ShieldAlert } from "lucide-react";
 import { EmptyState } from "../components/EmptyState";
 import { MemoryClusterView } from "../components/MemoryClusterView";
 import { PageHeader } from "../components/PageHeader";
@@ -10,6 +10,7 @@ import {
 } from "../components/PageStatePanel";
 import { HotspotBadge } from "../components/StatusIndicator";
 import { haversineKm } from "../data/corridors";
+import { detectEnvironmentalHotspots } from "../data/hotspotAndTimeline";
 import { isSampleRecord } from "../data/mapFilter";
 import { buildEnvironmentalMemoryClusters } from "../data/memoryEngine";
 import {
@@ -55,6 +56,17 @@ export const MemoryPage: React.FC<MemoryPageProps> = ({
       buildEnvironmentalMemoryClusters(observations, {
         maxRadiusKm: radiusKm,
         maxWindowDays: windowDays,
+        includeControlledSamples
+      }),
+    [observations, radiusKm, windowDays, includeControlledSamples]
+  );
+
+  const dynamicHotspots = useMemo(
+    () =>
+      detectEnvironmentalHotspots(observations, {
+        radiusKm,
+        windowDays,
+        minCount: 2,
         includeControlledSamples
       }),
     [observations, radiusKm, windowDays, includeControlledSamples]
@@ -178,6 +190,101 @@ export const MemoryPage: React.FC<MemoryPageProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Dynamic Environmental Hotspot Intelligence (Any Sri Lanka Area) */}
+          <section className="space-y-4 rounded-xl border border-amber-400/25 bg-[#101E2E] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E344B] pb-3">
+              <div>
+                <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-amber-300">
+                  <Radar className="h-3.5 w-3.5" />
+                  Environmental Hotspot Intelligence
+                </span>
+                <h2 className="font-display text-base font-semibold text-white">
+                  Unusually Frequent Reporting Areas ({dynamicHotspots.length} detected)
+                </h2>
+              </div>
+              <span className="rounded border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 font-mono text-[10px] text-amber-300">
+                Radius ≤ {radiusKm} km · Window ≤ {windowDays}d · Review Priority Only
+              </span>
+            </div>
+
+            {dynamicHotspots.length === 0 ? (
+              <p className="rounded-lg border border-[#1E344B] bg-[#0B1522] p-4 text-xs text-[#94A3B8]">
+                No geographic area shows 2+ clustered submissions within {radiusKm} km over the last{" "}
+                {windowDays} days in the active scope.
+              </p>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {dynamicHotspots.map((spot) => (
+                  <div
+                    key={spot.id}
+                    className="flex flex-col justify-between space-y-3 rounded-xl border border-[#1E344B] bg-[#0B1522] p-4 text-xs"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <span className="font-mono text-[10px] text-cyan-300">
+                            {spot.id} · {spot.district}
+                          </span>
+                          <h3 className="font-display text-sm font-bold text-white">
+                            {spot.areaLabel}
+                          </h3>
+                        </div>
+                        <span
+                          className={`rounded border px-2 py-0.5 font-mono text-[9px] font-bold ${
+                            spot.frequencyLevel === "HIGH_FREQUENCY"
+                              ? "border-amber-400/50 bg-amber-500/15 text-amber-300"
+                              : "border-cyan-400/40 bg-cyan-500/10 text-cyan-200"
+                          }`}
+                        >
+                          {spot.frequencyLevel.replace(/_/g, " ")}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 font-mono text-[10px]">
+                        <div className="rounded border border-[#1E344B] bg-[#060D16] px-2.5 py-1.5">
+                          <span className="text-[#94A3B8]">Observations: </span>
+                          <strong className="text-emerald-300">{spot.observationCount}</strong>
+                          <span className="text-[#64748B]">
+                            {" "}
+                            ({spot.realCount}R/{spot.sampleCount}S)
+                          </span>
+                        </div>
+                        <div className="rounded border border-[#1E344B] bg-[#060D16] px-2.5 py-1.5">
+                          <span className="text-[#94A3B8]">Cadence: </span>
+                          <strong className="text-cyan-300">{spot.observationsPerWeek}/wk</strong>
+                        </div>
+                      </div>
+
+                      <p className="font-mono text-[10px] text-[#94A3B8]">
+                        Time Period: <span className="text-white">{spot.timePeriodLabel}</span>
+                      </p>
+                      <p className="text-[11px] leading-relaxed text-amber-200/90">
+                        {spot.advisoryNote}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 border-t border-[#1E344B] pt-2.5">
+                      {spot.observationIds.map((id) => {
+                        const target = observations.find((o) => o.id === id);
+                        if (!target) return null;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => onInspectObservation(target)}
+                            className="rounded border border-cyan-400/35 bg-[#101E2E] px-2 py-0.5 font-mono text-[10px] text-cyan-200 hover:bg-cyan-500/15"
+                          >
+                            {id}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
 
           <div className="grid gap-6 xl:grid-cols-12">
             {/* Left: Visual Connection Graph, Map & Timeline per Cluster */}
