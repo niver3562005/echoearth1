@@ -15,34 +15,46 @@ export const PageStateSwitcher: React.FC<PageStateSwitcherProps> = ({
   mode,
   onChange,
   label = "UI State"
-}) => (
-  <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#1E344B] bg-[#0B1522] p-1">
-    <span className="px-2 font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
-      {label}:
-    </span>
-    {(
-      [
-        ["ready", "Live Sample"],
-        ["loading", "Loading"],
-        ["empty", "Empty"],
-        ["error", "Error"]
-      ] as const
-    ).map(([key, text]) => (
-      <button
-        key={key}
-        type="button"
-        onClick={() => onChange(key)}
-        className={`rounded-md px-2.5 py-1 font-mono text-[10px] font-medium transition ${
-          mode === key
-            ? "bg-gradient-to-r from-emerald-400 to-cyan-400 text-[#041017] font-semibold"
-            : "text-[#94A3B8] hover:text-white"
-        }`}
-      >
-        {text}
-      </button>
-    ))}
-  </div>
-);
+}) => {
+  const showDevSwitcher =
+    typeof window !== "undefined" &&
+    (new URLSearchParams(window.location.search).get("devStates") === "1" ||
+      window.localStorage.getItem("echoearth_dev_ui_states") === "true" ||
+      import.meta.env.VITE_SHOW_DEV_STATE_SWITCHER === "true");
+
+  if (!showDevSwitcher) {
+    return null;
+  }
+
+  return (
+    <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#1E344B] bg-[#0B1522] p-1">
+      <span className="px-2 font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+        {label}:
+      </span>
+      {(
+        [
+          ["ready", "Live Sample"],
+          ["loading", "Loading"],
+          ["empty", "Empty"],
+          ["error", "Error"]
+        ] as const
+      ).map(([key, text]) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => onChange(key)}
+          className={`rounded-md px-2.5 py-1 font-mono text-[10px] font-medium transition ${
+            mode === key
+              ? "bg-gradient-to-r from-emerald-400 to-cyan-400 text-[#041017] font-semibold"
+              : "text-[#94A3B8] hover:text-white"
+          }`}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+};
 
 interface PageStateBoundaryProps {
   mode: ViewStateMode;

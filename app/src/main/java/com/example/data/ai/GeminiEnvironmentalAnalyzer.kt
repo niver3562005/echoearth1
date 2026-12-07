@@ -26,7 +26,7 @@ import java.util.TimeZone
 import java.util.UUID
 
 private const val TAG = "GeminiEnvAnalyzer"
-const val ECHOEARTH_GEMINI_MODEL = "gemini-3.8-flash"
+const val ECHOEARTH_GEMINI_MODEL = "gemini-2.5-flash"
 const val ECHOEARTH_SCHEMA_VERSION = "echoearth-v2.0"
 
 data class GeminiObservationInput(

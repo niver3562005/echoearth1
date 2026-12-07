@@ -170,11 +170,11 @@ VITE_FIREBASE_EMULATOR_HOST=
 
 ## Firebase Setup Guide
 
-1. **Firestore Rules (`firestore.rules`):** Already provisioned and deployed to Firebase project `gen-lang-client-0917671935` (`ai-studio-android-echoeart-060b93a5-8768-4567-b163-b52de5c2e230`). Zero-trust rules scope all data under `/users/{userId}/...`, prevent tampering on `evidenceLogs`, `auditHistory`, and `reviewCorrections`, and enforce a terminal lock once an observation reaches `HUMAN_VERIFIED`.
+1. **Firestore & Storage Rules (`firestore.rules`, `storage.rules`):** Authored and verified locally against the Firebase Firestore Emulator (`23/23` automated tests passing). `firebase.json` is pre-configured to deploy `hosting`, `firestore`, and `storage` rules once signed in via `firebase login`.
 2. **Firebase Console Actions Required for Live Web Users:**
    - Open Firebase Console -> **Project Settings** -> Register/Copy **Web App** config into `web/.env` (`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_APP_ID`).
    - Open **Authentication -> Sign-in method** and enable **Google**.
-   - Open **Storage** and ensure `storage.rules` is active for `/users/{userId}/evidence/...`.
+   - Deploy rules to your project (`firebase deploy --only firestore:rules,storage --project <YOUR_PROJECT_ID>`).
 3. **Local Security Rule Testing (No Cloud Project Required):**
    ```bash
    firebase emulators:exec --only firestore --project demo-no-project \
@@ -212,38 +212,29 @@ VITE_FIREBASE_EMULATOR_HOST=
 
 ---
 
-## Feature Visuals & Verification Notes
+## Feature Visuals & Demo Guide
 
-Because this build container runs headless without a Chromium/Playwright browser binary installed, synthetic or fabricated screenshots are **not** included. To capture live desktop (`1440×900`) and mobile (`375×812`) screenshots locally:
-1. Run `npm --prefix web run preview -- --port 4173` (or `docker compose up`).
-2. Open Chrome DevTools across:
-   - `#/overview` (KPIs + 7-day trend + Sri Lanka map preview)
-   - `#/map` (Leaflet/OSM markers, clusters, and reserve buffers)
-   - `#/submit` (Photo/audio capture, EN/SI/TA input, and live Gemini analysis)
-   - `#/memory` (Dynamic spatial-temporal clusters & trilingual synthesis)
-   - `#/insights` (6 data-driven analytics charts & live Activity Feed)
-   - `#/evidence` (Verified Real Gemini inspection modal & redacted raw JSON)
-   - `#/review` (Human Review Centre with Pending/Verified/Rejected queues & audit trail)
-   - `#/settings` (Profile, EN/SI/TA preferences, notifications, GPS permission tester)
+- Live screenshots belong in **`docs/screenshots/`** once captured with your active `GEMINI_API_KEY` (synthetic screenshots are never fabricated).
+- Follow **[`DEMO_SCRIPT.md`](./DEMO_SCRIPT.md)** for a timed 3-minute recording path (`Overview -> Submit + Live Gemini -> Map -> Environmental Memory -> Human Review -> AI Evidence Centre -> Insights/Export`).
+- To capture desktop (`1440×900`) and mobile (`375×812`) views locally, run `GEMINI_API_KEY="YOUR_KEY" python3 start_web.py` (or `docker compose up --build`) and open `http://127.0.0.1:8000`.
 
 ---
 
-## QA Test Suite & Remaining Limitations
+## Verification Status & Test Summary
 
-Full per-test results across all 14 verification domains are documented in [`TEST_REPORT.md`](./TEST_REPORT.md).
+Full per-test results across all 14 domains are documented in [`TEST_REPORT.md`](./TEST_REPORT.md).
 
-**Latest Verified Runs:**
-- `npm --prefix web run build` (`tsc && vite build`) + `vite preview`: **Passed (HTTP 200)**
-- Firestore Emulator + Web Stage 4–10 & Standout QA (`23` tests): **23/23 Passed**
-- Backend Python Suite (`22` tests): **21 Passed, 1 Skipped** (`test_live_gemini_integration` skipped cleanly when `GEMINI_API_KEY` is unset)
-- Android Gradle (`compile_applet`): **Build Succeeded**
+| Check | Status | Notes |
+| --- | --- | --- |
+| `npm --prefix web run build` (`tsc && vite build`) | **Passed** | `web/dist/` + `sw.js` + `manifest.webmanifest` built cleanly; `vite preview` HTTP 200 |
+| Firestore Emulator + Web QA (`23` tests) | **23 / 23 Passed** | Includes `firestore.test.js`, Stage 4–10 QA, and 5 Standout Enhancements |
+| Backend Python Suite (`22` tests) | **21 Passed, 1 Skipped** | `test_live_gemini_integration` skipped cleanly when `GEMINI_API_KEY` is unset |
+| Android Gradle Build (`compile_applet`) | **Build Succeeded** | `.build-outputs/app-debug.apk` compiled cleanly using `gemini-2.5-flash` |
+| Docker Image Build (`docker compose up --build`) | **Ready / Run Locally** | Root `Dockerfile` & `docker-compose.yml` configured; no Docker daemon inside build container |
+| Live Gemini Run + `docs/screenshots/` | **Pending User Key** | Add `GEMINI_API_KEY` in `backend/.env`, submit real photo/audio/text, and save screenshots before Dec 10 |
 
 ---
 
 ## 3-Minute Hackathon Demonstration Plan
 
-- **0:00 – 0:30 | Problem & Sri Lanka Context (`#/overview` & `#/map`):** Introduce EchoEarth—bridging community field reporting near sensitive ecosystems (Sinharaja, Muthurajawela, Knuckles, Bundala) across English, Sinhala, and Tamil while preventing AI overclaim. Point out the explicit separation of Controlled Sample baselines vs. Real Saved Submissions on the Leaflet/OpenStreetMap explorer.
-- **0:30 – 1:20 | Multimodal Capture & Honest Gemini Analysis (`#/submit`):** Upload a field photo + audio clip (or select a Sinhala/Tamil/English preset), pin coordinates near Sinharaja, and submit to `/api/analyze`. Show real-time upload progress, Stage 1 photo quality score, structured Gemini output, mandatory `PENDING_HUMAN_REVIEW` status, and automatic persistence to Firestore + SQL.
-- **1:20 – 2:00 | Environmental Memory & Trilingual Synthesis (`#/memory` & `#/insights`):** Open **Environmental Memory** to show dynamic Haversine + time-window clustering linking the new report with nearby observations, and trigger a trilingual **EN / SI / TA** community brief. Switch to **Insights & Activity** to show charts and notifications updating live when the new record arrives.
-- **2:00 – 2:35 | Proof of Real AI & Human Governance (`#/evidence` & `#/review`):** Open **AI Evidence Centre** to prove a real Gemini call ran (model ID, latency ms, timestamps, schema validation, redacted JSON). Move to **Human Review Centre**, unlock reviewer session, inspect AI Suggestion vs. Human Decision side-by-side, and mark `HUMAN_VERIFIED`—locking the record immutably.
-- **2:35 – 3:00 | Multilingual Preferences, Privacy & Cross-Platform Reach (`#/settings` & Android):** Show **Profile & Settings** (Sinhala/Tamil defaults, GPS fallback, notification controls, zero-trust per-user rules) and conclude with EchoEarth running cross-platform across Web PWA, Docker/FastAPI + SQL Server 2022, and Native Android Jetpack Compose.
+See [`DEMO_SCRIPT.md`](./DEMO_SCRIPT.md) for the complete timed walkthrough and judge Q&A talking points.

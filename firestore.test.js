@@ -49,7 +49,7 @@ function validEvidencePayload(uid, obsId, overrides = {}) {
   return {
     userId: uid,
     observationId: obsId,
-    modelIdentifier: "gemini-3.8-flash",
+    modelIdentifier: "gemini-2.5-flash",
     requestTimestampIso: "2026-12-02T12:00:00Z",
     responseTimestampIso: "2026-12-02T12:00:02Z",
     latencyMs: 2140,
@@ -246,7 +246,7 @@ test("Supports echoearth-v2.0 Intelligence fields and enforces Active Learning g
       reviewerNote: "Needs ground check",
       evidenceQualityScore: 84,
       eligibleForActiveLearning: true,
-      modelIdentifier: "gemini-3.8-flash",
+      modelIdentifier: "gemini-2.5-flash",
       schemaVersion: "echoearth-v2.0",
       createdAt: now,
     })

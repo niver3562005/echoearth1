@@ -136,7 +136,7 @@ data class FirestoreReviewCorrectionDto(
     val reviewerNote: String? = null,
     val evidenceQualityScore: Long = 0L,
     val eligibleForActiveLearning: Boolean = false,
-    val modelIdentifier: String = "gemini-3.8-flash",
+    val modelIdentifier: String = "gemini-2.5-flash",
     val schemaVersion: String = "echoearth-v2.0",
     @ServerTimestamp val createdAt: Timestamp? = null
 )
@@ -365,7 +365,7 @@ class FirestoreObservationRepository(
             val logPayload = mapOf(
                 "userId" to uid,
                 "observationId" to evidenceLog.observationId.take(128),
-                "modelIdentifier" to evidenceLog.modelIdentifier.ifBlank { "gemini-3.8-flash" }.take(100),
+                "modelIdentifier" to evidenceLog.modelIdentifier.ifBlank { "gemini-2.5-flash" }.take(100),
                 "requestTimestampIso" to evidenceLog.requestTimestampIso.ifBlank { "unknown" }.take(64),
                 "responseTimestampIso" to evidenceLog.responseTimestampIso.ifBlank { "unknown" }.take(64),
                 "latencyMs" to evidenceLog.latencyMs.coerceIn(0L, 300_000L),
@@ -464,7 +464,7 @@ class FirestoreObservationRepository(
                 "reviewerNote" to reviewerNote?.trim()?.takeIf { it.isNotEmpty() }?.take(500),
                 "evidenceQualityScore" to observation.intelligence.evidenceQualityScore.coerceIn(0, 100),
                 "eligibleForActiveLearning" to eligible,
-                "modelIdentifier" to "gemini-3.8-flash",
+                "modelIdentifier" to "gemini-2.5-flash",
                 "schemaVersion" to observation.intelligence.schemaVersion.ifBlank { "echoearth-v2.0" }.take(40),
                 "createdAt" to FieldValue.serverTimestamp()
             ).filterValues { it != null } as Map<String, Any>

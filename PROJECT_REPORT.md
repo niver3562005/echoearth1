@@ -4,7 +4,7 @@
 **Tagline:** *"Listen to the Environment. Understand Its Changes. Protect What Matters."*  
 **Domain:** AI-Powered Environmental Intelligence & Community Conservation (Sri Lanka)  
 **Target Platforms:** Native Android (Phones, Foldables, Tablets, ChromeOS), Web Intelligence Console & PWA (React + TypeScript + Tailwind + Leaflet), and Cross-OS Python FastAPI Backend  
-**Report Version:** `echoearth-v2.0` (December 3, 2026)
+**Report Version:** `echoearth-v2.0` (December 7, 2026)
 
 ---
 
@@ -20,8 +20,8 @@ All three runtime surfaces share an identical taxonomy, conservation corridor re
 
 ```text
 [Client Capture & Visualization]
-  ├── Native Android App (app/)   ── Jetpack Compose M3 + Firebase AI Logic (gemini-3.8-flash)
-  └── Web Intelligence Console    ── Midnight-Green (#101B19) React + TypeScript + Leaflet PWA (web/)
+  ├── Native Android App (app/)   ── Jetpack Compose M3 + Firebase AI Logic (gemini-2.5-flash)
+  └── Web Intelligence Console    ── Obsidian-Navy (#060D16) React + TypeScript + Leaflet PWA (web/)
            │                                       │
            ▼                                       ▼
 [Firebase AI Logic + App Check]       [FastAPI REST Backend (backend/)]
@@ -31,7 +31,7 @@ All three runtime surfaces share an identical taxonomy, conservation corridor re
            │                                       │
            └───────────────────┬───────────────────┘
                                ▼
-[Zero-Trust Cloud Firestore (firebase-blueprint.json & firestore.rules)]
+[Zero-Trust Cloud Firestore (firebase-blueprint.json & firestore.rules — Emulator-Verified)]
   ├── /users/{uid}/observations/{observationId}      (Immutable once HUMAN_VERIFIED)
   ├── /users/{uid}/evidenceLogs/{reportId}           (Immutable Gemini API audit trail)
   ├── /users/{uid}/memoryPatterns/{patternId}        (5 km / 14-day recurring clusters)
@@ -86,7 +86,7 @@ Redesigned around a high-contrast Earth-observation telemetry interface:
 | **Stage 1** | Core UI, design system, responsive shell, navigation & route states | **Completed** |
 | **Stage 2** | Multimodal observation upload (photo, audio, EN/SI/TA notes, GPS/manual location) | **Completed** |
 | **Stage 3** | Server-side Google Gemini integration (`/api/analyze`, `/api/change-detect`, `/api/synthesize-brief`) | **Completed** |
-| **Stage 4** | Firebase Auth + Cloud Firestore + Firebase Storage + deployed `firestore.rules` | **Completed** |
+| **Stage 4** | Firebase Auth + Cloud Firestore + Firebase Storage + emulator-verified `firestore.rules` | **Completed** |
 | **Stage 5** | Interactive Leaflet + OpenStreetMap map with clustering & spatial/status filters | **Completed** |
 | **Stage 6** | Environmental Memory Engine (dynamic spatial/temporal/Unicode keyword clustering) | **Completed** |
 | **Stage 7** | AI Evidence Centre (provenance separation, model ID, latency, redacted JSON, Verified badge gating) | **Completed** |
