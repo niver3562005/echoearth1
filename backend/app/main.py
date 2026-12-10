@@ -505,7 +505,7 @@ else:
             "service": "echoearth-api",
             "status": "ok",
             "web_bundle_found": False,
-            "hint": "Run 'npm --prefix web run build' or use the root Dockerfile / docker compose up --build to serve the Web Console.",
+            "hint": "Run 'npm --prefix web run build' or 'docker compose up --build' (uses backend/echoearth.dockerfile) to serve the Web Console.",
             "health_endpoint": "/api/health",
             "docs_endpoint": "/docs",
         }

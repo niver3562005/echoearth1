@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AudioLines,
   CheckCircle2,
@@ -30,20 +30,46 @@ import {
   resetUserPreferences,
   saveUserPreferences
 } from "./data/preferences";
-import { AcousticIntelligencePage } from "./pages/AcousticIntelligencePage";
-import { ChangeDetectionPage } from "./pages/ChangeDetectionPage";
-import { ComparisonAndReportsPage } from "./pages/ComparisonAndReportsPage";
-import { ConservationKnowledgePage } from "./pages/ConservationKnowledgePage";
-import { EvidenceCentrePage } from "./pages/EvidenceCentrePage";
-import { InsightsPage } from "./pages/InsightsPage";
-import { IntelligenceCentrePage } from "./pages/IntelligenceCentrePage";
-import { MapPage } from "./pages/MapPage";
-import { MemoryPage } from "./pages/MemoryPage";
 import { OverviewPage } from "./pages/OverviewPage";
-import { ReviewQueuePage } from "./pages/ReviewQueuePage";
-import { SettingsProfilePage } from "./pages/SettingsProfilePage";
-import { SubmitAnalyzeResult, SubmitObservationPage } from "./pages/SubmitObservationPage";
+import type { SubmitAnalyzeResult } from "./pages/SubmitObservationPage";
 import { ReportExportFormat } from "./data/hotspotAndTimeline";
+
+const AcousticIntelligencePage = lazy(() =>
+  import("./pages/AcousticIntelligencePage").then((m) => ({ default: m.AcousticIntelligencePage }))
+);
+const ChangeDetectionPage = lazy(() =>
+  import("./pages/ChangeDetectionPage").then((m) => ({ default: m.ChangeDetectionPage }))
+);
+const ComparisonAndReportsPage = lazy(() =>
+  import("./pages/ComparisonAndReportsPage").then((m) => ({ default: m.ComparisonAndReportsPage }))
+);
+const ConservationKnowledgePage = lazy(() =>
+  import("./pages/ConservationKnowledgePage").then((m) => ({ default: m.ConservationKnowledgePage }))
+);
+const EvidenceCentrePage = lazy(() =>
+  import("./pages/EvidenceCentrePage").then((m) => ({ default: m.EvidenceCentrePage }))
+);
+const InsightsPage = lazy(() =>
+  import("./pages/InsightsPage").then((m) => ({ default: m.InsightsPage }))
+);
+const IntelligenceCentrePage = lazy(() =>
+  import("./pages/IntelligenceCentrePage").then((m) => ({ default: m.IntelligenceCentrePage }))
+);
+const MapPage = lazy(() =>
+  import("./pages/MapPage").then((m) => ({ default: m.MapPage }))
+);
+const MemoryPage = lazy(() =>
+  import("./pages/MemoryPage").then((m) => ({ default: m.MemoryPage }))
+);
+const ReviewQueuePage = lazy(() =>
+  import("./pages/ReviewQueuePage").then((m) => ({ default: m.ReviewQueuePage }))
+);
+const SettingsProfilePage = lazy(() =>
+  import("./pages/SettingsProfilePage").then((m) => ({ default: m.SettingsProfilePage }))
+);
+const SubmitObservationPage = lazy(() =>
+  import("./pages/SubmitObservationPage").then((m) => ({ default: m.SubmitObservationPage }))
+);
 import {
   ApiHealthStatus,
   analyzeObservationViaApi,
@@ -831,6 +857,13 @@ export default function App() {
         />
 
         <main className="mx-auto w-full max-w-[1680px] px-5 pb-24 pt-7 sm:px-8 lg:px-10 xl:px-12 lg:pb-12">
+          <Suspense
+            fallback={
+              <div className="rounded-xl border border-[#1E344B] bg-[#101E2E] p-8 text-center text-sm text-[#94A3B8]">
+                Loading EchoEarth view…
+              </div>
+            }
+          >
           {route === "overview" && (
             <OverviewPage
               observations={searchedObservations}
@@ -1003,6 +1036,7 @@ export default function App() {
               }}
             />
           )}
+          </Suspense>
         </main>
       </div>
 

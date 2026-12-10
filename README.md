@@ -43,7 +43,7 @@ EchoEarth spans three coordinated layers sharing the `echoearth-v2.0` contract:
 │  • Stage 1: Photo/Audio/GPS checks    │ │    evidenceLogs, memoryPatterns,│
 │  • Stage 2: Structured JSON Schema    │ │    reviewCorrections)           │
 │  • Stage 3: 8 SL Reserves + Memory    │ │  • Firebase Storage (media)     │
-│  • Stage 4: Fusion & Conflict Gating  │ │  • Deployed firestore.rules     │
+│  • Stage 4: Fusion & Conflict Gating  │ │  • Emulator-verified rules      │
 │  • SQL Engine: MSSQL 2022 or SQLite3  │ │                                 │
 └───────────────────────────────────────┘ └─────────────────────────────────┘
 ```
@@ -195,8 +195,8 @@ VITE_FIREBASE_EMULATOR_HOST=
 ## Deployment & Install Instructions
 
 1. **Containerized Production Server (Google Cloud Run / Docker / VPS):**
-   - The root `Dockerfile` builds `web/dist/` and bundles it with the Python FastAPI backend, binding `${PORT:-8000}` automatically for Google Cloud Run.
-   - Deploy from the repo root:
+   - `backend/echoearth.dockerfile` (used automatically by `docker-compose.yml`) builds `web/dist/` and bundles it with the Python FastAPI backend, binding `${PORT:-8000}` for Google Cloud Run.
+   - Run locally with `docker compose up --build` (or `docker build -f backend/echoearth.dockerfile -t echoearth .`). For `gcloud run deploy --source .`, ensure `Dockerfile` exists at the root (`cp backend/echoearth.dockerfile Dockerfile` if missing after zip export):
      ```bash
      gcloud run deploy echoearth --source . --region asia-southeast1 --allow-unauthenticated --set-env-vars GEMINI_API_KEY="YOUR_GEMINI_API_KEY"
      ```
@@ -230,7 +230,7 @@ Full per-test results across all 14 domains are documented in [`TEST_REPORT.md`]
 | Firestore Emulator + Web QA (`23` tests) | **23 / 23 Passed** | Includes `firestore.test.js`, Stage 4–10 QA, and 5 Standout Enhancements |
 | Backend Python Suite (`22` tests) | **21 Passed, 1 Skipped** | `test_live_gemini_integration` skipped cleanly when `GEMINI_API_KEY` is unset |
 | Android Gradle Build (`compile_applet`) | **Build Succeeded** | `.build-outputs/app-debug.apk` compiled cleanly using `gemini-2.5-flash` |
-| Docker Image Build (`docker compose up --build`) | **Ready / Run Locally** | Root `Dockerfile` & `docker-compose.yml` configured; no Docker daemon inside build container |
+| Docker Image Build (`docker compose up --build`) | **Ready / Run Locally** | `docker-compose.yml` builds `backend/echoearth.dockerfile`; no Docker daemon inside build container |
 | Live Gemini Run + `docs/screenshots/` | **Pending User Key** | Add `GEMINI_API_KEY` in `backend/.env`, submit real photo/audio/text, and save screenshots before Dec 10 |
 
 ---

@@ -1,6 +1,8 @@
 services:
   echoearth:
-    build: .
+    build:
+      context: .
+      dockerfile: backend/echoearth.dockerfile
     container_name: echoearth-web-sql
     ports:
       - "${ECHOEARTH_PORT:-8000}:8000"

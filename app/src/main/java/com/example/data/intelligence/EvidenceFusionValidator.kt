@@ -117,7 +117,7 @@ object EvidenceFusionValidator {
             nearestReserveDistanceKm = conservationContext.distanceKm,
             pipelineStagesExecuted = listOf(
                 "Stage 1: Image (${if (stage1.imageAttached) "${stage1.imageWidthPx}x${stage1.imageHeightPx}" else "none"}) & Audio (${stage1.audioDurationSec}s)",
-                "Stage 2: Gemini 3.8 Multimodal Extraction",
+                "Stage 2: Gemini 2.5 Multimodal Extraction",
                 "Stage 3A: Conservation Context (${conservationContext.nearestReserve.name})",
                 "Stage 3B: Corridor Memory & Risk (${corridorRisk.name})",
                 "Stage 4: Evidence Fusion & Responsible AI Gate"

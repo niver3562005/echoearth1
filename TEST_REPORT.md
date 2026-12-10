@@ -1,6 +1,6 @@
 # EchoEarth (`echoearth-v2.0`) — Final QA Test Report
 
-**Audit Date:** 2026-12-06  
+**Audit Date:** 2026-12-07  
 **Scope:** Web Console (`web/`), Python FastAPI Backend (`backend/`), Cloud Firestore Security Rules (`firestore.rules`), and Native Android App (`app/`).  
 **Integrity Rule:** Automated mock/unit/emulator tests are strictly separated from live external Gemini API and live browser OAuth checks. Tests requiring unprovisioned runtime secrets (`GEMINI_API_KEY`) or absent container runtimes (headless Chromium) are explicitly marked **SKIPPED**—never reported as passed.
 

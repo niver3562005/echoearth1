@@ -78,22 +78,22 @@ Redesigned around a high-contrast Earth-observation telemetry interface:
 
 ---
 
-## 5. Development Stage Progress & Standout Enhancements (`12 / 12 Stages · 100%`)
+## 5. Development Stage Progress & Standout Enhancements
 
 | Stage | Scope | Status |
 | --- | --- | --- |
-| **Master Instructions** | Architecture, Responsible AI invariants, zero client secrets, sample vs real isolation | **Completed** |
-| **Stage 1** | Core UI, design system, responsive shell, navigation & route states | **Completed** |
-| **Stage 2** | Multimodal observation upload (photo, audio, EN/SI/TA notes, GPS/manual location) | **Completed** |
-| **Stage 3** | Server-side Google Gemini integration (`/api/analyze`, `/api/change-detect`, `/api/synthesize-brief`) | **Completed** |
-| **Stage 4** | Firebase Auth + Cloud Firestore + Firebase Storage + emulator-verified `firestore.rules` | **Completed** |
-| **Stage 5** | Interactive Leaflet + OpenStreetMap map with clustering & spatial/status filters | **Completed** |
-| **Stage 6** | Environmental Memory Engine (dynamic spatial/temporal/Unicode keyword clustering) | **Completed** |
-| **Stage 7** | AI Evidence Centre (provenance separation, model ID, latency, redacted JSON, Verified badge gating) | **Completed** |
-| **Stage 8** | Human Review Centre (role gating, Verify / Reject / Request Info, immutable audit log) | **Completed** |
-| **Stage 9** | Environmental Insights & Activity Notifications (6 live charts + notification feed) | **Completed** |
-| **Stage 10** | Profile, Settings, EN/SI/TA preferences, GPS tester & final QA audit | **Completed** |
-| **Stage 11** | Automated QA suite, `TEST_REPORT.md`, `README.md` & deployment artifacts | **Completed** |
+| **Master Instructions** | Architecture, Responsible AI invariants, zero client secrets, sample vs real isolation | **Implemented** |
+| **Stage 1** | Core UI, design system, responsive shell, navigation & route states | **Implemented & Built** |
+| **Stage 2** | Multimodal observation upload (photo, audio, EN/SI/TA notes, GPS/manual location) | **Implemented & Unit-Tested** |
+| **Stage 3** | Server-side Google Gemini integration (`/api/analyze`, `/api/change-detect`, `/api/synthesize-brief`) | **Implemented (Live API pending user `GEMINI_API_KEY`)** |
+| **Stage 4** | Firebase Auth + Cloud Firestore + Firebase Storage + `firestore.rules` | **Emulator-Verified (`23/23`); live rules deploy pending** |
+| **Stage 5** | Interactive Leaflet + OpenStreetMap map with clustering & spatial/status filters | **Implemented & Tested** |
+| **Stage 6** | Environmental Memory Engine (dynamic spatial/temporal/Unicode keyword clustering) | **Implemented & Tested** |
+| **Stage 7** | AI Evidence Centre (provenance separation, model ID, latency, redacted JSON, Verified badge gating) | **Implemented & Tested** |
+| **Stage 8** | Human Review Centre (role gating, Verify / Reject / Request Info, immutable audit log) | **Implemented & Tested** |
+| **Stage 9** | Environmental Insights & Activity Notifications (6 live charts + notification feed) | **Implemented & Tested** |
+| **Stage 10** | Profile, Settings, EN/SI/TA preferences, GPS tester & final QA audit | **Implemented & Tested** |
+| **Stage 11** | Automated QA suite, `TEST_REPORT.md`, `README.md` & deployment artifacts | **Local QA Passing; Live Gemini & Screenshots Pending** |
 
 ### Standout Enhancements Implemented
 1. **Environmental Hotspot Intelligence (`MemoryPage.tsx` + `hotspotAndTimeline.ts`):** Dynamically clusters *any* Sri Lankan geographic area showing elevated submission frequency with exact observation counts, real vs. sample split, date window, weekly rate, and a strict non-accusatory review-priority disclaimer.

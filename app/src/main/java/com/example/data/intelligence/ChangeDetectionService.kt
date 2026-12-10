@@ -37,7 +37,7 @@ data class ChangeDetectionReport(
 /**
  * Stage 3C — Before-and-After Environmental Change Detection Engine.
  * Combines deterministic pixel/Excess-Green vegetation index comparisons with
- * dual-image Gemini 3.8 Flash multimodal comparison while flagging lighting/camera confounders.
+ * dual-image Gemini 2.5 Flash multimodal comparison while flagging lighting/camera confounders.
  */
 class ChangeDetectionService {
 

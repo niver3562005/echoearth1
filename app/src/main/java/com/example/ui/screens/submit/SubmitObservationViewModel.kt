@@ -200,7 +200,7 @@ class SubmitObservationViewModel(
                 description = effectiveDescription
             )
 
-            // Stage 2: Gemini 3.8 Multimodal Extraction
+            // Stage 2: Gemini 2.5 Multimodal Extraction
             val analysisResult = analyzer.analyze(
                 GeminiObservationInput(
                     observationId = obsId,

@@ -40,7 +40,9 @@ COPY --from=web-builder /src/web/dist ./web/dist
 
 RUN mkdir -p /data
 
-ENV ECHOEARTH_DB_PATH=/data/echoearth.db \
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    ECHOEARTH_DB_PATH=/data/echoearth.db \
     PORT=8000 \
     CORS_ORIGINS=http://localhost:8000,http://127.0.0.1:8000
 EXPOSE 8000
